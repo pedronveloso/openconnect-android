@@ -1,0 +1,242 @@
+/*
+ * Copyright (c) 2024, OpenConnect for Android contributors
+ * All rights reserved.
+ *
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation; either version 2
+ * of the License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, write to the Free Software
+ * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301,
+ * USA.
+ *
+ * In addition, as a special exception, the copyright holders give
+ * permission to link the code of portions of this program with the
+ * OpenSSL library.
+ */
+
+package net.openconnect_vpn.android;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+import net.openconnect_vpn.android.core.ProfileManager;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.graphics.drawable.Drawable;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.ListView;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+
+/*
+ * Full-screen picker used by the per-app VPN feature.  It lists every installed
+ * application that requests INTERNET access and lets the user toggle which ones
+ * are part of the per-app set for a given profile.  The selection is persisted
+ * as a StringSet (of package names) in the profile's own SharedPreferences under
+ * PREF_KEY, mirroring the storage used elsewhere in the app.
+ */
+public class AppListActivity extends Activity {
+
+	public static final String EXTRA_PROFILE_UUID =
+			"net.openconnect_vpn.android.profileUUID";
+	public static final String PREF_KEY = "per_app_list";
+
+	private final Set<String> mSelected = new HashSet<String>();
+	private final List<AppEntry> mAllApps = new ArrayList<AppEntry>();
+
+	private String mUUID;
+	private AppAdapter mAdapter;
+	private ListView mListView;
+	private ProgressBar mProgress;
+
+	private static class AppEntry {
+		final String pkg;
+		final CharSequence label;
+		final ApplicationInfo info;
+		Drawable icon;
+
+		AppEntry(String pkg, CharSequence label, ApplicationInfo info) {
+			this.pkg = pkg;
+			this.label = label;
+			this.info = info;
+		}
+	}
+
+	@Override
+	protected void onCreate(Bundle savedInstanceState) {
+		super.onCreate(savedInstanceState);
+
+		mUUID = getIntent().getStringExtra(EXTRA_PROFILE_UUID);
+		if (mUUID == null) {
+			finish();
+			return;
+		}
+
+		SharedPreferences prefs = getProfilePrefs();
+		mSelected.addAll(prefs.getStringSet(PREF_KEY, new HashSet<String>()));
+
+		setContentView(R.layout.app_list);
+		setTitle(R.string.per_app_list_pick);
+
+		mProgress = (ProgressBar) findViewById(R.id.app_progress);
+		mListView = (ListView) findViewById(R.id.app_list);
+		mAdapter = new AppAdapter(this);
+		mListView.setAdapter(mAdapter);
+		mListView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+			@Override
+			public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
+				AppEntry entry = mAdapter.getItem(position);
+				if (entry == null) {
+					return;
+				}
+				if (mSelected.contains(entry.pkg)) {
+					mSelected.remove(entry.pkg);
+				} else {
+					mSelected.add(entry.pkg);
+				}
+				mAdapter.notifyDataSetChanged();
+			}
+		});
+
+		EditText search = (EditText) findViewById(R.id.app_search);
+		search.addTextChangedListener(new TextWatcher() {
+			@Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+			@Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
+			@Override
+			public void afterTextChanged(Editable s) {
+				mAdapter.filter(s.toString());
+			}
+		});
+
+		loadApps();
+	}
+
+	private SharedPreferences getProfilePrefs() {
+		return getSharedPreferences(ProfileManager.getPrefsName(mUUID), Context.MODE_PRIVATE);
+	}
+
+	private void loadApps() {
+		mProgress.setVisibility(View.VISIBLE);
+		final PackageManager pm = getPackageManager();
+		final String ownPkg = getPackageName();
+
+		new Thread(new Runnable() {
+			@Override
+			public void run() {
+				final List<AppEntry> loaded = new ArrayList<AppEntry>();
+				List<ApplicationInfo> apps = pm.getInstalledApplications(0);
+				for (ApplicationInfo ai : apps) {
+					if (ai.packageName.equals(ownPkg)) {
+						continue;
+					}
+					/* only show apps that can actually use the network */
+					if (pm.checkPermission(Manifest.permission.INTERNET, ai.packageName)
+							!= PackageManager.PERMISSION_GRANTED) {
+						continue;
+					}
+					CharSequence label = ai.loadLabel(pm);
+					loaded.add(new AppEntry(ai.packageName, label, ai));
+				}
+				Collections.sort(loaded, new Comparator<AppEntry>() {
+					@Override
+					public int compare(AppEntry a, AppEntry b) {
+						return a.label.toString().compareToIgnoreCase(b.label.toString());
+					}
+				});
+				runOnUiThread(new Runnable() {
+					@Override
+					public void run() {
+						mProgress.setVisibility(View.GONE);
+						mAllApps.clear();
+						mAllApps.addAll(loaded);
+						mAdapter.filter("");
+					}
+				});
+			}
+		}).start();
+	}
+
+	@Override
+	protected void onPause() {
+		super.onPause();
+		/* persist the selection whenever we leave the screen */
+		getProfilePrefs().edit()
+				.putStringSet(PREF_KEY, new HashSet<String>(mSelected))
+				.apply();
+	}
+
+	private class AppAdapter extends ArrayAdapter<AppEntry> {
+		private final LayoutInflater mInflater;
+
+		AppAdapter(Context ctx) {
+			super(ctx, 0);
+			mInflater = LayoutInflater.from(ctx);
+		}
+
+		void filter(String query) {
+			clear();
+			String q = query.trim().toLowerCase(Locale.getDefault());
+			for (AppEntry e : mAllApps) {
+				if (q.isEmpty()
+						|| e.label.toString().toLowerCase(Locale.getDefault()).contains(q)
+						|| e.pkg.toLowerCase(Locale.getDefault()).contains(q)) {
+					add(e);
+				}
+			}
+			notifyDataSetChanged();
+		}
+
+		@Override
+		public View getView(int position, View convertView, ViewGroup parent) {
+			View v = convertView;
+			if (v == null) {
+				v = mInflater.inflate(R.layout.app_list_item, parent, false);
+			}
+			AppEntry entry = getItem(position);
+
+			ImageView icon = (ImageView) v.findViewById(R.id.app_icon);
+			TextView name = (TextView) v.findViewById(R.id.app_name);
+			TextView pkg = (TextView) v.findViewById(R.id.app_package);
+			CheckBox cb = (CheckBox) v.findViewById(R.id.app_checkbox);
+
+			if (entry != null) {
+				if (entry.icon == null) {
+					entry.icon = entry.info.loadIcon(getPackageManager());
+				}
+				icon.setImageDrawable(entry.icon);
+				name.setText(entry.label);
+				pkg.setText(entry.pkg);
+				cb.setChecked(mSelected.contains(entry.pkg));
+			}
+			return v;
+		}
+	}
+}

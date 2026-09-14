@@ -35,12 +35,15 @@ import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.Formatter;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.net.VpnService;
 import android.os.Build;
 import android.os.ParcelFileDescriptor;
@@ -99,6 +102,10 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 
     private boolean getBoolPref(final String key) {
     	return mPrefs.getBoolean(key, false);
+    }
+
+    private Set<String> getStringSetPref(final String key) {
+    	return mPrefs.getStringSet(key, new HashSet<String>());
     }
 
     private void putStringPref(final String key, String value) {
@@ -653,6 +660,43 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 		mOpenVPNService.setIPInfo(ip, mOC.getHostname(), mOC.getIdleTimeout());
 	}
 
+	/*
+	 * Per-app VPN.  Depending on "per_app_mode" the "per_app_list" set of package
+	 * names is either the exclusive set of apps allowed onto the tunnel ("include")
+	 * or the set of apps excluded from it ("exclude").  In "all" mode (the default)
+	 * every app uses the tunnel and nothing is configured here.  Unknown/uninstalled
+	 * packages are skipped so a stale entry can't abort the connection.
+	 */
+	private void setAppFilter(VpnService.Builder b) {
+		String mode = getStringPref("per_app_mode");
+		if (!mode.equals("include") && !mode.equals("exclude")) {
+			return;
+		}
+
+		Set<String> apps = getStringSetPref("per_app_list");
+		if (apps.isEmpty()) {
+			if (mode.equals("include")) {
+				log("Per-app VPN: 'include' mode with no apps selected; routing nothing");
+			}
+			return;
+		}
+
+		int applied = 0;
+		for (String pkg : apps) {
+			try {
+				if (mode.equals("include")) {
+					b.addAllowedApplication(pkg);
+				} else {
+					b.addDisallowedApplication(pkg);
+				}
+				applied++;
+			} catch (PackageManager.NameNotFoundException e) {
+				log("Per-app VPN: skipping uninstalled package '" + pkg + "'");
+			}
+		}
+		log("Per-app VPN: mode=" + mode + ", " + applied + " app(s)");
+	}
+
 	private void errorAlert(String message) {
 		mOpenVPNService.promptUser(new ErrorDialog(mPrefs,
 				mContext.getString(R.string.error_connection_failed),
@@ -738,6 +782,7 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 
 		VpnService.Builder b = mOpenVPNService.getVpnServiceBuilder();
 		setIPInfo(b);
+		setAppFilter(b);
 
 		ParcelFileDescriptor pfd;
 		try {

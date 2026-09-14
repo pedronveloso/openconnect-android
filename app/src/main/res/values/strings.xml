@@ -143,6 +143,13 @@
     <string name="split_tunnel_mode">Split tunnel mode</string>
     <string name="split_tunnel_networks">Split tunnel networks</string>
     <string name="split_tunnel_networks_message">Enter a comma-separated list of subnets to route over the VPN link.  Example:\n\n192.168.22.0/24, 10.15.0.0/16</string>
+    <string name="per_app_mode">Per-app VPN</string>
+    <string name="per_app_list">Selected apps</string>
+    <string name="per_app_list_pick">Choose apps</string>
+    <string name="per_app_none_selected">No apps selected</string>
+    <string name="per_app_count">%d app(s) selected</string>
+    <string name="per_app_search_hint">Search apps</string>
+    <string name="per_app_include_warning">Per-app VPN is set to \"only selected apps\" but no apps are selected; no traffic will be routed.</string>
     <string name="timestamp_format">Log timestamp format</string>
     <string name="timestamp_short">Time only</string>
     <string name="timestamp_long">Date + time</string>

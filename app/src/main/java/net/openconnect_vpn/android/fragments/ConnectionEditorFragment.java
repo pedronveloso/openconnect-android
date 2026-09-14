@@ -25,8 +25,11 @@
 package net.openconnect_vpn.android.fragments;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
+import net.openconnect_vpn.android.AppListActivity;
 import net.openconnect_vpn.android.ConnectionEditorActivity;
 import net.openconnect_vpn.android.R;
 import net.openconnect_vpn.android.ShowTextPreference;
@@ -64,6 +67,7 @@ public class ConnectionEditorFragment extends PreferenceFragment
     HashMap<String,Integer> fileSelectMap = new HashMap<String,Integer>();
 
     private final int IDX_TOKEN_STRING = 65536;
+    private final int IDX_APP_LIST = 65537;
 
 	@Override
     public void onCreate(Bundle savedInstanceState) {
@@ -86,6 +90,32 @@ public class ConnectionEditorFragment extends PreferenceFragment
         SharedPreferences sp = mPrefs.getSharedPreferences();
         for (Map.Entry<String,?> entry : sp.getAll().entrySet()) {
             updatePref(sp, entry.getKey());
+        }
+        /* per_app_list holds a StringSet, so updatePref() skips it; sync it here
+         * and apply the enable state in case per_app_mode is still at its default */
+        syncAppListPref(sp);
+    }
+
+    /* Update the "Selected apps" preference: enabled only when per-app VPN is on,
+     * with a summary showing how many apps are currently selected. */
+    private void syncAppListPref(SharedPreferences sp) {
+        Preference pref = findPreference("per_app_list");
+        if (pref == null) {
+            return;
+        }
+        String mode = sp.getString("per_app_mode", "all");
+        pref.setEnabled(!mode.equals("all"));
+
+        Set<String> apps = sp.getStringSet("per_app_list", new HashSet<String>());
+        if (apps.isEmpty()) {
+            /* warn loudly in "include" mode: an empty set routes no traffic at all */
+            if (mode.equals("include")) {
+                pref.setSummary(getString(R.string.per_app_include_warning));
+            } else {
+                pref.setSummary(getString(R.string.per_app_none_selected));
+            }
+        } else {
+            pref.setSummary(getString(R.string.per_app_count, apps.size()));
         }
     }
 
@@ -171,6 +201,11 @@ public class ConnectionEditorFragment extends PreferenceFragment
             }
         }
 
+        /* enable/disable the app picker when the per-app VPN mode changes */
+        if (key.equals("per_app_mode")) {
+            syncAppListPref(sp);
+        }
+
         if (key.equals("profile_name")) {
         	((ConnectionEditorActivity)getActivity()).setProfileName(value);
         }
@@ -226,6 +261,19 @@ public class ConnectionEditorFragment extends PreferenceFragment
 			}
 		});
 
+		p = findPreference("per_app_list");
+		/* Launch the app picker; it writes the selected package set back into
+		 * this profile's preferences under the "per_app_list" key */
+		p.setOnPreferenceClickListener(new OnPreferenceClickListener() {
+			@Override
+			public boolean onPreferenceClick(Preference preference) {
+				Intent intent = new Intent(getActivity(), AppListActivity.class);
+				intent.putExtra(AppListActivity.EXTRA_PROFILE_UUID, mUUID);
+				startActivityForResult(intent, IDX_APP_LIST);
+				return false;
+			}
+		});
+
 		p = findPreference("delete_profile");
 		// don't show delete preference when not on a tv
 		if(getActivity().getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK)) {
@@ -245,11 +293,19 @@ public class ConnectionEditorFragment extends PreferenceFragment
 	public void onActivityResult(int idx, int resultCode, Intent data) {
 		super.onActivityResult(idx, resultCode, data);
 
+		SharedPreferences prefs = mPrefs.getSharedPreferences();
+
+		/* the app picker persists its own StringSet and returns via Back
+		 * (no RESULT_OK), so refresh the summary unconditionally */
+		if (idx == IDX_APP_LIST) {
+			syncAppListPref(prefs);
+			return;
+		}
+
 		if (resultCode != Activity.RESULT_OK) {
 			return;
 		}
 
-		SharedPreferences prefs = mPrefs.getSharedPreferences();
 		if (idx >= IDX_TOKEN_STRING) {
 			updatePref(prefs, "token_string");
 			updatePref(prefs, "software_token");

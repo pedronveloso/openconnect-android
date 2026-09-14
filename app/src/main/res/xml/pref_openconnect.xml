@@ -113,6 +113,16 @@
             android:dialogMessage="@string/split_tunnel_networks_message"
             android:inputType="textUri|textMultiLine"
             android:defaultValue="" />
+        <ListPreference
+            android:key="per_app_mode"
+            android:title="@string/per_app_mode"
+            android:dialogTitle="@string/per_app_mode"
+            android:entries="@array/per_app_mode_entries"
+            android:entryValues="@array/per_app_mode_values"
+            android:defaultValue="all" />
+        <Preference
+            android:key="per_app_list"
+            android:title="@string/per_app_list" />
         <EditTextPreference
             android:defaultValue=""
             android:dialogMessage="@string/sni_hint"

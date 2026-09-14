@@ -14,6 +14,9 @@
     <!-- Lets the user reach a VPN gateway on the local network (API 37+) -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Needed to enumerate installed apps for the per-app VPN picker (API 30+) -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
 
     <!-- Copy the <permission> block to your app when using the REMOTE API. Otherwise OpenConnect
         needs to be installed first -->
@@ -34,6 +37,8 @@
         android:theme="@android:style/Theme.Material">
         <activity
             android:name=".ConnectionEditorActivity" />
+        <activity
+            android:name=".AppListActivity" />
         <activity
             android:name=".FragActivity" />
         <activity
