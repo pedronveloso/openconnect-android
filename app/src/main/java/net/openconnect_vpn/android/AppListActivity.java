@@ -45,6 +45,8 @@ import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
@@ -69,6 +71,8 @@ public class AppListActivity extends Activity {
 			"net.openconnect_vpn.android.profileUUID";
 	public static final String PREF_KEY = "per_app_list";
 
+	private static final int MENU_SHOW_SELECTED = 1;
+
 	private final Set<String> mSelected = new HashSet<String>();
 	private final List<AppEntry> mAllApps = new ArrayList<AppEntry>();
 
@@ -76,6 +80,10 @@ public class AppListActivity extends Activity {
 	private AppAdapter mAdapter;
 	private ListView mListView;
 	private ProgressBar mProgress;
+
+	/* current search text and "show only selected apps" toggle; both feed applyFilter() */
+	private String mQuery = "";
+	private boolean mShowSelectedOnly = false;
 
 	private static class AppEntry {
 		final String pkg;
@@ -122,7 +130,13 @@ public class AppListActivity extends Activity {
 				} else {
 					mSelected.add(entry.pkg);
 				}
-				mAdapter.notifyDataSetChanged();
+				/* in "selected only" mode, a de-selected app should drop out
+				 * of the list; otherwise just refresh the checkbox in place */
+				if (mShowSelectedOnly) {
+					mAdapter.applyFilter();
+				} else {
+					mAdapter.notifyDataSetChanged();
+				}
 			}
 		});
 
@@ -132,7 +146,8 @@ public class AppListActivity extends Activity {
 			@Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
 			@Override
 			public void afterTextChanged(Editable s) {
-				mAdapter.filter(s.toString());
+				mQuery = s.toString();
+				mAdapter.applyFilter();
 			}
 		});
 
@@ -177,11 +192,34 @@ public class AppListActivity extends Activity {
 						mProgress.setVisibility(View.GONE);
 						mAllApps.clear();
 						mAllApps.addAll(loaded);
-						mAdapter.filter("");
+						mAdapter.applyFilter();
 					}
 				});
 			}
 		}).start();
+	}
+
+	@Override
+	public boolean onCreateOptionsMenu(Menu menu) {
+		MenuItem item = menu.add(Menu.NONE, MENU_SHOW_SELECTED, Menu.NONE,
+				R.string.per_app_show_selected);
+		item.setCheckable(true);
+		item.setChecked(mShowSelectedOnly);
+		item.setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+		return true;
+	}
+
+	@Override
+	public boolean onOptionsItemSelected(MenuItem item) {
+		if (item.getItemId() == MENU_SHOW_SELECTED) {
+			mShowSelectedOnly = !mShowSelectedOnly;
+			item.setChecked(mShowSelectedOnly);
+			if (mAdapter != null) {
+				mAdapter.applyFilter();
+			}
+			return true;
+		}
+		return super.onOptionsItemSelected(item);
 	}
 
 	@Override
@@ -201,10 +239,16 @@ public class AppListActivity extends Activity {
 			mInflater = LayoutInflater.from(ctx);
 		}
 
-		void filter(String query) {
+		/* rebuild the visible list from mAllApps, honouring both the search
+		 * text (mQuery) and the "show selected only" toggle (mShowSelectedOnly) */
+		void applyFilter() {
+			setNotifyOnChange(false);
 			clear();
-			String q = query.trim().toLowerCase(Locale.getDefault());
+			String q = mQuery.trim().toLowerCase(Locale.getDefault());
 			for (AppEntry e : mAllApps) {
+				if (mShowSelectedOnly && !mSelected.contains(e.pkg)) {
+					continue;
+				}
 				if (q.isEmpty()
 						|| e.label.toString().toLowerCase(Locale.getDefault()).contains(q)
 						|| e.pkg.toLowerCase(Locale.getDefault()).contains(q)) {

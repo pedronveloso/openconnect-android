@@ -149,6 +149,7 @@
     <string name="per_app_none_selected">No apps selected</string>
     <string name="per_app_count">%d app(s) selected</string>
     <string name="per_app_search_hint">Search apps</string>
+    <string name="per_app_show_selected">Show selected only</string>
     <string name="per_app_include_warning">Per-app VPN is set to \"only selected apps\" but no apps are selected; no traffic will be routed.</string>
     <string name="timestamp_format">Log timestamp format</string>
     <string name="timestamp_short">Time only</string>
