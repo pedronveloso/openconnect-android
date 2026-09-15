@@ -72,6 +72,7 @@ public class AppListActivity extends Activity {
 	public static final String PREF_KEY = "per_app_list";
 
 	private static final int MENU_SHOW_SELECTED = 1;
+	private static final int MENU_SHOW_SYSTEM = 2;
 
 	private final Set<String> mSelected = new HashSet<String>();
 	private final List<AppEntry> mAllApps = new ArrayList<AppEntry>();
@@ -84,6 +85,14 @@ public class AppListActivity extends Activity {
 	/* current search text and "show only selected apps" toggle; both feed applyFilter() */
 	private String mQuery = "";
 	private boolean mShowSelectedOnly = false;
+
+	/* whether to include system apps; off by default to keep the list small and
+	 * responsive.  Toggling it re-runs loadApps(). */
+	private boolean mShowSystemApps = false;
+
+	/* bumped on each loadApps() so a slow background load whose toggle state is
+	 * now stale can be discarded instead of clobbering a newer one */
+	private int mLoadGeneration = 0;
 
 	private static class AppEntry {
 		final String pkg;
@@ -159,9 +168,14 @@ public class AppListActivity extends Activity {
 	}
 
 	private void loadApps() {
+		final int generation = ++mLoadGeneration;
 		mProgress.setVisibility(View.VISIBLE);
 		final PackageManager pm = getPackageManager();
 		final String ownPkg = getPackageName();
+		final boolean showSystem = mShowSystemApps;
+		/* snapshot the selection so a previously-selected system app stays visible
+		 * even while system apps are hidden */
+		final Set<String> selected = new HashSet<String>(mSelected);
 
 		new Thread(new Runnable() {
 			@Override
@@ -177,8 +191,16 @@ public class AppListActivity extends Activity {
 							!= PackageManager.PERMISSION_GRANTED) {
 						continue;
 					}
-					CharSequence label = ai.loadLabel(pm);
-					loaded.add(new AppEntry(ai.packageName, label, ai));
+					/* skip system apps unless the user opted in (or the app is
+					 * already selected, so it remains removable) */
+					if (!showSystem && isSystemApp(ai) && !selected.contains(ai.packageName)) {
+						continue;
+					}
+					AppEntry entry = new AppEntry(ai.packageName, ai.loadLabel(pm), ai);
+					/* decode the icon here, off the UI thread, so scrolling the
+					 * list doesn't stutter loading icons on demand */
+					entry.icon = ai.loadIcon(pm);
+					loaded.add(entry);
 				}
 				Collections.sort(loaded, new Comparator<AppEntry>() {
 					@Override
@@ -189,6 +211,10 @@ public class AppListActivity extends Activity {
 				runOnUiThread(new Runnable() {
 					@Override
 					public void run() {
+						/* a newer load has since been started; drop this result */
+						if (generation != mLoadGeneration) {
+							return;
+						}
 						mProgress.setVisibility(View.GONE);
 						mAllApps.clear();
 						mAllApps.addAll(loaded);
@@ -199,13 +225,27 @@ public class AppListActivity extends Activity {
 		}).start();
 	}
 
+	/* A "system" app for our purposes is one shipped in the system image that the
+	 * user hasn't updated.  User-updated system apps (e.g. a preinstalled browser
+	 * that received updates) are treated as regular apps and stay visible. */
+	private static boolean isSystemApp(ApplicationInfo ai) {
+		return (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0
+				&& (ai.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0;
+	}
+
 	@Override
 	public boolean onCreateOptionsMenu(Menu menu) {
-		MenuItem item = menu.add(Menu.NONE, MENU_SHOW_SELECTED, Menu.NONE,
+		MenuItem selected = menu.add(Menu.NONE, MENU_SHOW_SELECTED, Menu.NONE,
 				R.string.per_app_show_selected);
-		item.setCheckable(true);
-		item.setChecked(mShowSelectedOnly);
-		item.setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+		selected.setCheckable(true);
+		selected.setChecked(mShowSelectedOnly);
+		selected.setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+
+		MenuItem system = menu.add(Menu.NONE, MENU_SHOW_SYSTEM, Menu.NONE,
+				R.string.per_app_show_system);
+		system.setCheckable(true);
+		system.setChecked(mShowSystemApps);
+		system.setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
 		return true;
 	}
 
@@ -217,6 +257,13 @@ public class AppListActivity extends Activity {
 			if (mAdapter != null) {
 				mAdapter.applyFilter();
 			}
+			return true;
+		}
+		if (item.getItemId() == MENU_SHOW_SYSTEM) {
+			mShowSystemApps = !mShowSystemApps;
+			item.setChecked(mShowSystemApps);
+			/* the set of loaded apps changes, so re-fetch */
+			loadApps();
 			return true;
 		}
 		return super.onOptionsItemSelected(item);
