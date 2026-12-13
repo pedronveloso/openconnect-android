@@ -1,4 +1,4 @@
-NDK := /opt/android-sdk-linux_x86/android-ndk-r27c
+NDK := /opt/android-sdk-linux_x86/android-ndk-r30
 
 JAR_DIR := ../app/libs
 JNI_DIR := ../app/src/main/jniLibs
@@ -9,7 +9,7 @@ ARCH_LIST := arm arm64 x86 x86_64
 # The __ANDROID_API__ version needs to stay in sync with
 # openconnect/android/Makefile
 
-API_LEVEL := 23
+API_LEVEL := 31
 EXTRA_CFLAGS := -Oz -D__ANDROID_API__=$(API_LEVEL) -Wno-macro-redefined
 
 NDK_ARCH_arm := armeabi
@@ -41,7 +41,21 @@ ARCH_SYSROOT_TARGETS := $(addsuffix /sysroot,$(ARCH_LIST))
 INSTALL_ARCH_TARGETS := $(addprefix install-arch-,$(ARCH_LIST))
 INSTALL_JAR_TARGETS := $(addprefix install-jar-,$(JAR_LIST))
 
-CURL_VER := 8.12.0
+CURL_VER := 8.24.0
+
+# Libraries that openconnect/android/Makefile builds, newer than the versions it
+# pins. fetch.sh checks each download against these SHA-256 sums.
+# nettle stays on 3.x: stoken does not compile against the nettle 4 API.
+OC_OVERRIDES := \
+	API_LEVEL=$(API_LEVEL) \
+	LIBXML2_VER=2.15.4 \
+	LIBXML2_SHA=98087fd181d9070724f3fbc65c7377db03038eb92bd882374daff44940138821 \
+	NETTLE_VER=3.10.2 \
+	NETTLE_SHA=fe9ff51cb1f2abb5e65a6b8c10a92da0ab5ab6eaf26e7fc2b675c45f1fb519b5 \
+	GNUTLS_VER=3.8.14 \
+	GNUTLS_SHA=7e2d258071f5db9620aa7ff34259331d004f7beafa3eb18560cfaf60acfbf02a \
+	LZ4_VER=1.11.1 \
+	LZ4_SHA=683fed08a844ad012196381e40badf80c0bbe4962959761416d41c9e67d77ec7
 
 TOPDIR := $(shell pwd)
 
@@ -124,9 +138,15 @@ $(ARCH_OC_TARGETS) : %/libopenconnect.so :
 	rm -rf $*/openconnect
 	mkdir -p $*/openconnect
 	cp -a openconnect $*/
-	ls -la $*/openconnect
-	$(MAKE) -C $*/openconnect/android sources
-	$(MAKE) -C $*/openconnect/android ARCH=$* NDK=$(NDK)
+	# point the download mirrors at the release series used above
+	sed -i -e 's|sources/libxml2/2\.[0-9]*$$|sources/libxml2/2.15|' \
+		-e 's|gcrypt/gnutls/v3\.[0-9]*$$|gcrypt/gnutls/v3.8|' \
+		$*/openconnect/android/fetch.sh
+	# GnuTLS 3.8.14 does not compile with --disable-threads
+	sed -i -e 's|--disable-threads ||' $*/openconnect/android/Makefile
+	$(MAKE) -C $*/openconnect/android sources $(OC_OVERRIDES)
+	$(MAKE) -C $*/openconnect/android -f Makefile -f $(TOPDIR)/libtasn1.mk \
+		ARCH=$* NDK=$(NDK) $(OC_OVERRIDES)
 	cp -Lf $*/openconnect/android/$(TRIPLET_$*)/out/lib/libopenconnect.so $@
 
 # use openconnect to run make-standalone-toolchain.sh and install

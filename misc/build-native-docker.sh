@@ -8,10 +8,12 @@ set -e
 
 cd "$(dirname "$0")/.."
 
+JARS="install-jar-openconnect-wrapper.jar install-jar-stoken-wrapper.jar"
+
 docker build --platform linux/amd64 -t oc-native -f misc/Dockerfile.native misc
 
 docker run --rm --platform linux/amd64 \
-	-v "$PWD":/src:ro -v oc-native:/build -e TARGETS="${*:-install}" oc-native sh -ec '
+	-v "$PWD":/src:ro -v oc-native:/build -e TARGETS="${*:-install-arch-arm64 $JARS}" oc-native sh -ec '
 	mkdir -p /build/external /build/app
 	cp -a /src/external/. /build/external/
 	make -C /build/external $TARGETS NDK="$NDK"
