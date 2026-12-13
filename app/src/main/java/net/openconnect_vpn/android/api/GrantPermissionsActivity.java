@@ -28,10 +28,16 @@ package net.openconnect_vpn.android.api;
 
 import net.openconnect_vpn.android.R;
 import net.openconnect_vpn.android.core.OpenVpnService;
+import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.VpnService;
+import android.os.Build;
 import android.os.Bundle;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class GrantPermissionsActivity extends Activity {
 	public static final String EXTRA_START_ACTIVITY = ".start_activity";
@@ -52,6 +58,37 @@ public class GrantPermissionsActivity extends Activity {
 		}
 		mStartActivity = myIntent.getStringExtra(getPackageName() + EXTRA_START_ACTIVITY);
 
+		/* a recreated activity still has its earlier request outstanding */
+		if (savedInstanceState == null && !requestRuntimePermissions()) {
+			prepareVpn();
+		}
+	}
+
+	/* Returns true if a permission dialog was opened. */
+	private boolean requestRuntimePermissions() {
+		List<String> wanted = new ArrayList<String>();
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+			wanted.add(Manifest.permission.POST_NOTIFICATIONS);
+		}
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
+			wanted.add(Manifest.permission.ACCESS_LOCAL_NETWORK);
+		}
+		wanted.removeIf(p -> checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED);
+		if (wanted.isEmpty()) {
+			return false;
+		}
+		requestPermissions(wanted.toArray(new String[0]), 0);
+		return true;
+	}
+
+	/* Neither permission is required to connect, so carry on whatever the answer. */
+	@Override
+	public void onRequestPermissionsResult(int requestCode, String[] permissions,
+			int[] grantResults) {
+		prepareVpn();
+	}
+
+	private void prepareVpn() {
 		Intent prepIntent;
 		try {
 			prepIntent = VpnService.prepare(this);

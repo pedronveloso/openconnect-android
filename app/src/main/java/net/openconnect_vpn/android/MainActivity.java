@@ -58,6 +58,7 @@ public class MainActivity extends Activity {
 	protected void onCreate(Bundle savedInstanceState) {
 
 		super.onCreate(savedInstanceState);
+		SystemBarInsets.apply(this);
 
 		mTabsActive = false;
 		if (savedInstanceState != null) {

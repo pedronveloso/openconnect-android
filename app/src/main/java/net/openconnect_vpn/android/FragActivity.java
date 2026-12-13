@@ -40,6 +40,7 @@ public class FragActivity extends Activity {
 	@Override
 	public void onCreate(Bundle savedInstanceState) {
 		super.onCreate(savedInstanceState);
+		SystemBarInsets.apply(this);
 
 		if(savedInstanceState == null) {
 			try {

@@ -29,6 +29,7 @@ package net.openconnect_vpn.android.core;
 import android.Manifest.permission;
 import android.annotation.SuppressLint;
 import android.app.Notification;
+import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
@@ -90,6 +91,7 @@ public class OpenVpnService extends VpnService {
 	private Context mDialogContext;
 
 	private final int NOTIFICATION_ID = 1;
+	private static final String NOTIFICATION_CHANNEL_ID = "vpn_input";
 	private int mActivityConnections;
 	private boolean mNotificationActive;
 
@@ -128,6 +130,11 @@ public class OpenVpnService extends VpnService {
 		// This gets overwritten if somebody calls startService()
 		mPrefs = PreferenceManager.getDefaultSharedPreferences(getApplicationContext());
 		mUUID = mPrefs.getString("service_mUUID", "");
+
+		getSystemService(NotificationManager.class).createNotificationChannel(
+				new NotificationChannel(NOTIFICATION_CHANNEL_ID,
+						getString(R.string.notification_input_needed),
+						NotificationManager.IMPORTANCE_DEFAULT));
 
 		mVPNLog.restoreFromFile(getCacheDir().getAbsolutePath() + "/logdata.ser");
 		mConnectionStateNames = getResources().getStringArray(R.array.connection_states);
@@ -354,19 +361,18 @@ public class OpenVpnService extends VpnService {
 		mDialog = dialog;
 	}
 
-	@SuppressWarnings("deprecation")
 	private void updateNotification() {
 		if (mDialog != null && mActivityConnections == 0 && !mNotificationActive) {
 			mNotificationActive = true;
 
-			Notification.Builder builder = new Notification.Builder(this)
+			Notification.Builder builder = new Notification.Builder(this, NOTIFICATION_CHANNEL_ID)
 		            .setSmallIcon(R.drawable.ic_stat_vpn)
 		            .setContentTitle(getString(R.string.notification_input_needed))
 		            .setContentText(getString(R.string.notification_touch_here))
 		            .setContentIntent(getMainActivityIntent());
 
             NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            manager.notify(NOTIFICATION_ID, builder.getNotification());
+            manager.notify(NOTIFICATION_ID, builder.build());
             mNotificationActive = true;
 		} else if ((mDialog == null || mActivityConnections > 0) && mNotificationActive) {
             NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);

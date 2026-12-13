@@ -6,9 +6,9 @@ android {
     namespace = "net.openconnect_vpn.android"
     ndkVersion = "30.0.16248370"
     defaultConfig {
-        minSdk = 23
-        targetSdk = 34
-        compileSdk = 35
+        minSdk = 31
+        targetSdk = 37
+        compileSdk = 37
 
         versionCode = 1120
         versionName = "1.12"

@@ -85,6 +85,7 @@ public class TokenImportActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        SystemBarInsets.apply(this);
 
         mStoken = new LibStoken();
 
