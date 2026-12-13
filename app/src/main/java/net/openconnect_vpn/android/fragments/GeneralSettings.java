@@ -31,6 +31,7 @@ import android.Manifest.permission;
 import android.app.AlertDialog;
 import android.app.AlertDialog.Builder;
 import android.app.Dialog;
+import android.app.NotificationManager;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.content.DialogInterface.OnClickListener;
@@ -39,7 +40,9 @@ import android.content.SharedPreferences.OnSharedPreferenceChangeListener;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.NameNotFoundException;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.preference.ListPreference;
 import android.preference.Preference;
 import android.preference.PreferenceManager;
@@ -49,6 +52,7 @@ import android.preference.PreferenceFragment;
 import net.openconnect_vpn.android.R;
 import net.openconnect_vpn.android.api.ExternalAppDatabase;
 import net.openconnect_vpn.android.core.DeviceStateReceiver;
+import net.openconnect_vpn.android.core.OpenVpnService;
 
 public class GeneralSettings extends PreferenceFragment
 		implements OnPreferenceClickListener, OnClickListener, OnSharedPreferenceChangeListener {
@@ -77,6 +81,14 @@ public class GeneralSettings extends PreferenceFragment
 			});
 		}
 
+		findPreference(OpenVpnService.PREF_STATUS_NOTIFICATION).setOnPreferenceChangeListener(
+				(preference, value) -> {
+					if ((Boolean) value) {
+						allowNotifications();
+					}
+					return true;
+				});
+
 		mPrefs = getPreferenceManager();
         SharedPreferences sp = mPrefs.getSharedPreferences();
         for (Map.Entry<String,?> entry : sp.getAll().entrySet()) {
@@ -95,7 +107,47 @@ public class GeneralSettings extends PreferenceFragment
         super.onResume();
         getPreferenceScreen().getSharedPreferences()
                 .registerOnSharedPreferenceChangeListener(this);
+        updateNotificationSummary();
     }
+
+	private boolean notificationsEnabled() {
+		return getActivity().getSystemService(NotificationManager.class).areNotificationsEnabled();
+	}
+
+	private void updateNotificationSummary() {
+		findPreference(OpenVpnService.PREF_STATUS_NOTIFICATION).setSummary(notificationsEnabled()
+				? R.string.status_notification_summary
+				: R.string.status_notification_blocked);
+	}
+
+	private void allowNotifications() {
+		if (notificationsEnabled()) {
+			return;
+		}
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+				getActivity().checkSelfPermission(permission.POST_NOTIFICATIONS)
+						!= PackageManager.PERMISSION_GRANTED) {
+			requestPermissions(new String[] { permission.POST_NOTIFICATIONS }, 0);
+		} else {
+			openNotificationSettings();
+		}
+	}
+
+	@Override
+	public void onRequestPermissionsResult(int requestCode, String[] permissions,
+			int[] grantResults) {
+		updateNotificationSummary();
+		/* denied without a dialog: Android only lets the settings app change it now */
+		if (grantResults.length > 0 && grantResults[0] != PackageManager.PERMISSION_GRANTED &&
+				!shouldShowRequestPermissionRationale(permissions[0])) {
+			openNotificationSettings();
+		}
+	}
+
+	private void openNotificationSettings() {
+		startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+				.putExtra(Settings.EXTRA_APP_PACKAGE, getActivity().getPackageName()));
+	}
 
     @Override
     public void onPause() {

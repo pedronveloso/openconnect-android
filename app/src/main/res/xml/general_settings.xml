@@ -36,6 +36,12 @@
                 android:summary="@string/screenoff_summary"
                 android:title="@string/screenoff_title"/>
 
+        <CheckBoxPreference
+                android:defaultValue="true"
+                android:key="status_notification"
+                android:summary="@string/status_notification_summary"
+                android:title="@string/status_notification_title"/>
+
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/advanced">

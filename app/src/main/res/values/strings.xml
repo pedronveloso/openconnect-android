@@ -151,6 +151,11 @@
     <string name="per_app_search_hint">Search apps</string>
     <string name="per_app_show_selected">Show selected only</string>
     <string name="per_app_show_system">Show system apps</string>
+    <string name="status_notification_channel">Connection status</string>
+    <string name="status_notification_title">Show connection notification</string>
+    <string name="status_notification_summary">Uptime and data totals while connected</string>
+    <string name="status_notification_blocked">Notifications are blocked for this app</string>
+    <string name="status_notification_totals">↓ %1$s  ·  ↑ %2$s</string>
     <string name="split_tunnel_button">Split tunnel</string>
     <string name="per_app_live_include_title">Apps using the VPN</string>
     <string name="per_app_apply">Apply and reconnect</string>

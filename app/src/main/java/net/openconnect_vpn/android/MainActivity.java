@@ -28,11 +28,15 @@ package net.openconnect_vpn.android;
 
 import java.util.ArrayList;
 
+import android.Manifest;
 import android.app.ActionBar;
 import android.app.ActionBar.Tab;
 import android.app.Activity;
 import android.app.Fragment;
 import android.app.FragmentTransaction;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.preference.PreferenceManager;
 import android.os.Bundle;
 import net.openconnect_vpn.android.core.OpenConnectManagementThread;
 import net.openconnect_vpn.android.core.OpenVpnService;
@@ -75,6 +79,21 @@ public class MainActivity extends Activity {
 		mConnectionTab = mTabList.get(0);
 
 		FeedbackFragment.recordUse(this, false);
+
+		if (savedInstanceState == null) {
+			requestNotificationPermission();
+		}
+	}
+
+	/* The connection notification is on by default, so ask as soon as we open. */
+	private void requestNotificationPermission() {
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+				PreferenceManager.getDefaultSharedPreferences(this)
+						.getBoolean(OpenVpnService.PREF_STATUS_NOTIFICATION, true) &&
+				checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+						!= PackageManager.PERMISSION_GRANTED) {
+			requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, 0);
+		}
 	}
 
 	@Override

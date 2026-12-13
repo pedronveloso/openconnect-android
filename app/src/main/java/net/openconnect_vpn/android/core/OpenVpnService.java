@@ -32,6 +32,7 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -95,6 +96,38 @@ public class OpenVpnService extends VpnService {
 	private int mActivityConnections;
 	private boolean mNotificationActive;
 
+	/* ongoing notification with the uptime and traffic totals of the session */
+	public static final String PREF_STATUS_NOTIFICATION = "status_notification";
+	private static final int STATUS_NOTIFICATION_ID = 2;
+	private static final String STATUS_CHANNEL_ID = "vpn_status";
+	private static final int STATUS_REFRESH_MS = 5000;
+	private boolean mStatusRefreshing;
+	private boolean mDestroyed;
+
+	private final Runnable mStatusRefresh = new Runnable() {
+		@Override
+		public void run() {
+			requestStats();
+			postStatusNotification();
+			mHandler.postDelayed(this, STATUS_REFRESH_MS);
+		}
+	};
+
+	private final BroadcastReceiver mScreenReceiver = new BroadcastReceiver() {
+		@Override
+		public void onReceive(Context context, Intent intent) {
+			updateStatusNotification();
+		}
+	};
+
+	/* a field, because SharedPreferences only holds a weak reference to it */
+	private final SharedPreferences.OnSharedPreferenceChangeListener mStatusPrefListener =
+			(prefs, key) -> {
+				if (PREF_STATUS_NOTIFICATION.equals(key)) {
+					updateStatusNotification();
+				}
+			};
+
 	private int mConnectionState = OpenConnectManagementThread.STATE_DISCONNECTED;
 	private String mConnectionStateNames[];
 	private VPNStats mStats = new VPNStats();
@@ -136,6 +169,23 @@ public class OpenVpnService extends VpnService {
 						getString(R.string.notification_input_needed),
 						NotificationManager.IMPORTANCE_DEFAULT));
 
+		NotificationChannel status = new NotificationChannel(STATUS_CHANNEL_ID,
+				getString(R.string.status_notification_channel),
+				NotificationManager.IMPORTANCE_LOW);
+		status.setShowBadge(false);
+		NotificationManager manager = getSystemService(NotificationManager.class);
+		manager.createNotificationChannel(status);
+		/* left behind if the process was killed while connected */
+		manager.cancel(STATUS_NOTIFICATION_ID);
+
+		IntentFilter screen = new IntentFilter(Intent.ACTION_SCREEN_ON);
+		screen.addAction(Intent.ACTION_SCREEN_OFF);
+		if (android.os.Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+			registerReceiver(mScreenReceiver, screen, Context.RECEIVER_NOT_EXPORTED);
+		else
+			registerReceiver(mScreenReceiver, screen);
+		mPrefs.registerOnSharedPreferenceChangeListener(mStatusPrefListener);
+
 		mVPNLog.restoreFromFile(getCacheDir().getAbsolutePath() + "/logdata.ser");
 		mConnectionStateNames = getResources().getStringArray(R.array.connection_states);
 	}
@@ -143,6 +193,11 @@ public class OpenVpnService extends VpnService {
 	@Override
 	public void onDestroy() {
 		killVPNThread(true);
+		mDestroyed = true;
+		mPrefs.unregisterOnSharedPreferenceChangeListener(mStatusPrefListener);
+		unregisterReceiver(mScreenReceiver);
+		mHandler.removeCallbacks(mStatusRefresh);
+		getSystemService(NotificationManager.class).cancel(STATUS_NOTIFICATION_ID);
 		if (mDeviceStateReceiver != null) {
 			this.unregisterReceiver(mDeviceStateReceiver);
 		}
@@ -279,6 +334,9 @@ public class OpenVpnService extends VpnService {
 		}
 
 		killVPNThread(true);
+		synchronized (this) {
+			mStats = new VPNStats();
+		}
 
 		// stopSelfResult(most_recent_startId) will kill the service
 		// stopSelfResult(previous_startId) will not
@@ -381,6 +439,46 @@ public class OpenVpnService extends VpnService {
 		}
 	}
 
+	/* Starts or stops the refresh loop to match the state, screen and setting. */
+	private void updateStatusNotification() {
+		if (mDestroyed) {
+			return;
+		}
+		boolean show = getConnectionState() == OpenConnectManagementThread.STATE_CONNECTED &&
+				mPrefs.getBoolean(PREF_STATUS_NOTIFICATION, true);
+		/* with the screen off the notification stays, but isn't refreshed */
+		boolean refresh = show && getSystemService(PowerManager.class).isInteractive();
+
+		if (refresh && !mStatusRefreshing) {
+			mHandler.post(mStatusRefresh);
+		} else if (!refresh) {
+			mHandler.removeCallbacks(mStatusRefresh);
+		}
+		mStatusRefreshing = refresh;
+
+		if (!show) {
+			getSystemService(NotificationManager.class).cancel(STATUS_NOTIFICATION_ID);
+		}
+	}
+
+	private void postStatusNotification() {
+		VPNStats stats = getStats();
+		Notification.Builder builder = new Notification.Builder(this, STATUS_CHANNEL_ID)
+				.setSmallIcon(R.drawable.ic_stat_vpn)
+				.setContentTitle(serverName)
+				.setContentText(getString(R.string.status_notification_totals,
+						humanReadableByteCount(stats.rxBytes, false),
+						humanReadableByteCount(stats.txBytes, false)))
+				.setContentIntent(getMainActivityIntent())
+				.setCategory(Notification.CATEGORY_SERVICE)
+				.setOngoing(true)
+				.setOnlyAlertOnce(true)
+				.setWhen(startTime.getTime())
+				.setShowWhen(true)
+				.setUsesChronometer(true);
+		getSystemService(NotificationManager.class).notify(STATUS_NOTIFICATION_ID, builder.build());
+	}
+
 	private void wakeUpActivity() {
 		mHandler.post(new Runnable() {
 			@Override
@@ -391,6 +489,7 @@ public class OpenVpnService extends VpnService {
 				sendBroadcast(vpnstatus, permission.ACCESS_NETWORK_STATE);
 
 				updateNotification();
+				updateStatusNotification();
 
 				if (mConnectionState == OpenConnectManagementThread.STATE_CONNECTED &&
 						mKeepAlive == null) {
