@@ -25,6 +25,7 @@
 package net.openconnect_vpn.android.fragments;
 
 import android.app.Fragment;
+import android.content.Intent;
 import android.os.Bundle;
 import android.text.Html;
 import android.view.LayoutInflater;
@@ -36,6 +37,7 @@ import android.view.View.OnClickListener;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.TextView;
+import net.openconnect_vpn.android.AppListActivity;
 import net.openconnect_vpn.android.R;
 import net.openconnect_vpn.android.core.OpenConnectManagementThread;
 import net.openconnect_vpn.android.core.OpenVpnService;
@@ -50,6 +52,7 @@ public class StatusFragment extends Fragment {
 
 	private CommonMenu mDropdown;
 	private Button mDisconnectButton;
+	private Button mSplitTunnelButton;
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container,
@@ -68,6 +71,18 @@ public class StatusFragment extends Fragment {
 				} else {
 					mConn.service.stopVPN();
 				}
+			}
+    	});
+
+    	mSplitTunnelButton = (Button)mView.findViewById(R.id.split_tunnel_button);
+    	mSplitTunnelButton.setOnClickListener(new OnClickListener() {
+			@Override
+			public void onClick(View arg0) {
+				Intent intent = new Intent(getActivity(), AppListActivity.class);
+				intent.putExtra(AppListActivity.EXTRA_PROFILE_UUID,
+						mConn.service.profile.getUUIDString());
+				intent.putExtra(AppListActivity.EXTRA_LIVE, true);
+				startActivity(intent);
 			}
     	});
 
@@ -160,6 +175,8 @@ public class StatusFragment extends Fragment {
 					service.getConnectionStateName());
 		}
 
+		mSplitTunnelButton.setVisibility(
+				state == OpenConnectManagementThread.STATE_CONNECTED ? View.VISIBLE : View.GONE);
 		mView.findViewById(R.id.connection_rows).setVisibility(visibility);
 		mView.findViewById(R.id.connection_time).setVisibility(visibility);
 

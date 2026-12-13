@@ -32,7 +32,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
+import net.openconnect_vpn.android.core.OpenVpnService;
 import net.openconnect_vpn.android.core.ProfileManager;
+import net.openconnect_vpn.android.core.VPNConnector;
 
 import android.Manifest;
 import android.app.Activity;
@@ -51,6 +53,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
+import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -70,6 +73,10 @@ public class AppListActivity extends Activity {
 	public static final String EXTRA_PROFILE_UUID =
 			"net.openconnect_vpn.android.profileUUID";
 	public static final String PREF_KEY = "per_app_list";
+	/* set when opened while connected: changes are applied by a button */
+	public static final String EXTRA_LIVE = "net.openconnect_vpn.android.liveSplitTunnel";
+	private static final String PREF_MODE = "per_app_mode";
+	private static final String STATE_SELECTED = "selected";
 
 	private static final int MENU_SHOW_SELECTED = 1;
 	private static final int MENU_SHOW_SYSTEM = 2;
@@ -78,6 +85,12 @@ public class AppListActivity extends Activity {
 	private final List<AppEntry> mAllApps = new ArrayList<AppEntry>();
 
 	private String mUUID;
+	private boolean mLive;
+	/* "only selected apps" mode: ticked apps use the VPN instead of bypassing it */
+	private boolean mInclude;
+	private final Set<String> mOriginal = new HashSet<String>();
+	private Button mApply;
+	private VPNConnector mConn;
 	private AppAdapter mAdapter;
 	private ListView mListView;
 	private ProgressBar mProgress;
@@ -119,10 +132,43 @@ public class AppListActivity extends Activity {
 		}
 
 		SharedPreferences prefs = getProfilePrefs();
-		mSelected.addAll(prefs.getStringSet(PREF_KEY, new HashSet<String>()));
+		mLive = getIntent().getBooleanExtra(EXTRA_LIVE, false);
+		String mode = prefs.getString(PREF_MODE, "all");
+		mInclude = mode.equals("include");
+		/* in "all" mode a stored list is not in effect, so nothing is Direct */
+		if (!mLive || !mode.equals("all")) {
+			mOriginal.addAll(prefs.getStringSet(PREF_KEY, new HashSet<String>()));
+		}
+		if (savedInstanceState != null && savedInstanceState.containsKey(STATE_SELECTED)) {
+			mSelected.addAll(savedInstanceState.getStringArrayList(STATE_SELECTED));
+		} else {
+			mSelected.addAll(mOriginal);
+		}
 
 		setContentView(R.layout.app_list);
-		setTitle(R.string.per_app_list_pick);
+		if (!mLive) {
+			setTitle(R.string.per_app_list_pick);
+		} else {
+			setTitle(mInclude ? R.string.per_app_live_include_title
+					: R.string.split_tunnel_button);
+		}
+
+		mApply = (Button) findViewById(R.id.app_apply);
+		if (mLive) {
+			mApply.setVisibility(View.VISIBLE);
+			mApply.setOnClickListener(new View.OnClickListener() {
+				@Override
+				public void onClick(View v) {
+					apply();
+				}
+			});
+			mConn = new VPNConnector(this, false) {
+				@Override
+				public void onUpdate(OpenVpnService service) {
+				}
+			};
+			updateApply();
+		}
 
 		mProgress = (ProgressBar) findViewById(R.id.app_progress);
 		mListView = (ListView) findViewById(R.id.app_list);
@@ -140,6 +186,7 @@ public class AppListActivity extends Activity {
 				} else {
 					mSelected.add(entry.pkg);
 				}
+				updateApply();
 				/* in "selected only" mode, a de-selected app should drop out
 				 * of the list; otherwise just refresh the checkbox in place */
 				if (mShowSelectedOnly) {
@@ -174,6 +221,7 @@ public class AppListActivity extends Activity {
 		final PackageManager pm = getPackageManager();
 		final String ownPkg = getPackageName();
 		final boolean showSystem = mShowSystemApps;
+		final boolean live = mLive;
 		/* snapshot the selection so a previously-selected system app stays visible
 		 * even while system apps are hidden */
 		final Set<String> selected = new HashSet<String>(mSelected);
@@ -206,6 +254,10 @@ public class AppListActivity extends Activity {
 				Collections.sort(loaded, new Comparator<AppEntry>() {
 					@Override
 					public int compare(AppEntry a, AppEntry b) {
+						/* while connected, show the ticked apps first */
+						if (live && selected.contains(a.pkg) != selected.contains(b.pkg)) {
+							return selected.contains(a.pkg) ? -1 : 1;
+						}
 						return a.label.toString().compareToIgnoreCase(b.label.toString());
 					}
 				});
@@ -220,6 +272,7 @@ public class AppListActivity extends Activity {
 						mAllApps.clear();
 						mAllApps.addAll(loaded);
 						mAdapter.applyFilter();
+						updateApply();
 					}
 				});
 			}
@@ -273,10 +326,55 @@ public class AppListActivity extends Activity {
 	@Override
 	protected void onPause() {
 		super.onPause();
-		/* persist the selection whenever we leave the screen */
+		/* persist the selection whenever we leave the screen; while connected
+		 * only the Apply button saves, so that Back discards the changes */
+		if (!mLive && mUUID != null) {
+			getProfilePrefs().edit()
+					.putStringSet(PREF_KEY, new HashSet<String>(mSelected))
+					.apply();
+		}
+	}
+
+	@Override
+	protected void onSaveInstanceState(Bundle outState) {
+		super.onSaveInstanceState(outState);
+		outState.putStringArrayList(STATE_SELECTED, new ArrayList<String>(mSelected));
+	}
+
+	@Override
+	protected void onDestroy() {
+		if (mConn != null) {
+			mConn.unbind();
+		}
+		super.onDestroy();
+	}
+
+	private void updateApply() {
+		if (!mLive) {
+			return;
+		}
+		boolean valid = true;
+		if (mInclude) {
+			/* at least one ticked app has to be installed */
+			valid = false;
+			for (AppEntry e : mAllApps) {
+				valid |= mSelected.contains(e.pkg);
+			}
+		}
+		mApply.setEnabled(valid && !mSelected.equals(mOriginal));
+	}
+
+	private void apply() {
 		getProfilePrefs().edit()
+				.putString(PREF_MODE, mInclude ? "include" : "exclude")
 				.putStringSet(PREF_KEY, new HashSet<String>(mSelected))
 				.apply();
+		OpenVpnService service = mConn.service;
+		if (service != null && service.profile != null
+				&& mUUID.equals(service.profile.getUUIDString())) {
+			service.applyAppFilter();
+		}
+		finish();
 	}
 
 	private class AppAdapter extends ArrayAdapter<AppEntry> {
@@ -327,6 +425,11 @@ public class AppListActivity extends Activity {
 				name.setText(entry.label);
 				pkg.setText(entry.pkg);
 				cb.setChecked(mSelected.contains(entry.pkg));
+				TextView route = (TextView) v.findViewById(R.id.app_route);
+				route.setText(mInclude ? R.string.per_app_route_vpn
+						: R.string.per_app_route_direct);
+				route.setVisibility(mLive && mSelected.contains(entry.pkg)
+						? View.VISIBLE : View.GONE);
 			}
 			return v;
 		}

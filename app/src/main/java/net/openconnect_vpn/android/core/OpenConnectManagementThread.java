@@ -86,6 +86,7 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 
 	private boolean mRequestPause;
 	private boolean mRequestDisconnect;
+	private boolean mRequestNewTunnel;
 	private Object mMainloopLock = new Object();
 
     public OpenConnectManagementThread(Context context, VpnProfile profile, OpenVpnService openVpnService) {
@@ -789,25 +790,14 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 			return false;
 		}
 
-		VpnService.Builder b = mOpenVPNService.getVpnServiceBuilder();
-		setIPInfo(b);
-		if (!setAppFilter(b)) {
-			log("Per-app VPN: 'include' mode with no installed apps selected");
+		VpnService.Builder b = newTunnelBuilder();
+		if (b == null) {
 			errorAlert(mContext.getString(R.string.per_app_include_warning));
 			return false;
 		}
 
-		ParcelFileDescriptor pfd;
-		try {
-			pfd = b.establish();
-		} catch (Exception e) {
-			log("Exception during establish(): " + e.getLocalizedMessage());
-			return false;
-		}
-
-		if (pfd == null || mOC.setupTunFD(pfd.getFd()) != 0) {
-			log("Error setting up tunnel fd");
-			errorAlert();
+		ParcelFileDescriptor pfd = establishTunnel(b);
+		if (pfd == null) {
 			return false;
 		}
 		setState(STATE_CONNECTED);
@@ -831,14 +821,80 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 					} catch (InterruptedException e) {
 					}
 				}
+				if (mRequestDisconnect || !mRequestNewTunnel) {
+					continue;
+				}
+				mRequestNewTunnel = false;
 			}
+
+			/* The mainloop is stopped, so the tun device can be swapped.  The
+			 * next mainloop() call resumes the session with the same cookie. */
+			b = newTunnelBuilder();
+			if (b == null) {
+				log("Per-app VPN: keeping the current tunnel");
+				continue;
+			}
+			ParcelFileDescriptor newPfd = establishTunnel(b);
+			if (newPfd == null) {
+				break;
+			}
+			/* the library still refers to the old descriptor until here */
+			closeTunnel(pfd);
+			pfd = newPfd;
 		}
 
+		closeTunnel(pfd);
+		return true;
+	}
+
+	/* Returns null if the per-app settings don't allow a tunnel. */
+	private VpnService.Builder newTunnelBuilder() {
+		VpnService.Builder b = mOpenVPNService.getVpnServiceBuilder();
+		setIPInfo(b);
+		if (!setAppFilter(b)) {
+			log("Per-app VPN: 'include' mode with no installed apps selected");
+			return null;
+		}
+		return b;
+	}
+
+	/* Returns null, after reporting the error, if the tunnel can't be set up. */
+	private ParcelFileDescriptor establishTunnel(VpnService.Builder b) {
+		ParcelFileDescriptor pfd;
+		try {
+			pfd = b.establish();
+		} catch (Exception e) {
+			log("Exception during establish(): " + e.getLocalizedMessage());
+			return null;
+		}
+
+		if (pfd == null || mOC.setupTunFD(pfd.getFd()) != 0) {
+			log("Error setting up tunnel fd");
+			errorAlert();
+			if (pfd != null) {
+				closeTunnel(pfd);
+			}
+			return null;
+		}
+		return pfd;
+	}
+
+	private void closeTunnel(ParcelFileDescriptor pfd) {
 		try {
 			pfd.close();
 		} catch (IOException e) {
 		}
-		return true;
+	}
+
+	/* Rebuild the tunnel so that changed per-app settings take effect. */
+	public void applyAppFilter() {
+		log("Per-app VPN: applying changes");
+		synchronized (mMainloopLock) {
+			if (!mRequestDisconnect && mOC != null) {
+				mRequestNewTunnel = true;
+				mOC.pause();
+			}
+		}
 	}
 
 	public void reconnect() {
