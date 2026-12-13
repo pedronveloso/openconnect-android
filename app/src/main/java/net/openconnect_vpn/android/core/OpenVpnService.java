@@ -72,6 +72,9 @@ public class OpenVpnService extends VpnService {
 	public LibOpenConnect.IPInfo ipInfo;
 	public String serverName;
 	public Date startTime;
+	/* why the last connection attempt failed, or null; static because the service is
+	 * recreated between screens when nothing is connected */
+	public static String lastError;
 
 	private DeviceStateReceiver mDeviceStateReceiver;
 	private SharedPreferences mPrefs;
@@ -333,6 +336,7 @@ public class OpenVpnService extends VpnService {
 		}
 
 		killVPNThread(true);
+		lastError = null;
 		synchronized (this) {
 			mStats = new VPNStats();
 		}
@@ -512,6 +516,9 @@ public class OpenVpnService extends VpnService {
 			return ret;
 		}
 
+		if (dialog instanceof ErrorDialog) {
+			lastError = ((ErrorDialog) dialog).mMessage;
+		}
 		setDialog(null, dialog);
 		wakeUpActivity();
 		ret = mDialog.waitForResponse();

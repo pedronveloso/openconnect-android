@@ -139,4 +139,27 @@
     <string name="downloaded">Downloaded</string>
     <string name="uploaded">Uploaded</string>
 
+    <string name="add_profile">Add profile</string>
+    <string name="profiles">Profiles</string>
+    <string name="apps">Apps</string>
+    <string name="apps_all">All apps use the VPN</string>
+    <string name="edit">Edit</string>
+    <string name="delete">Delete</string>
+    <string name="profile_options">Options for %1$s</string>
+    <string name="no_profiles_title">No profiles yet</string>
+    <string name="no_profiles_message">Add your VPN server to get started.</string>
+    <string name="delete_profile_title">Delete %1$s?</string>
+    <string name="delete_profile_message">The profile and its saved login are removed from this phone.</string>
+    <string name="switch_title">Switch to %1$s?</string>
+    <string name="switch_message">The current VPN connection will be closed first.</string>
+    <string name="switch_confirm">Switch</string>
+    <string name="more_options">More options</string>
+    <plurals name="apps_direct">
+        <item quantity="one">%d app direct</item>
+        <item quantity="other">%d apps direct</item>
+    </plurals>
+    <plurals name="apps_only">
+        <item quantity="one">Only %d app uses the VPN</item>
+        <item quantity="other">Only %d apps use the VPN</item>
+    </plurals>
 </resources>

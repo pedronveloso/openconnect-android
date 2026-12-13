@@ -23,6 +23,8 @@ Under `app/src/main/java/net/openconnect_vpn/android/`:
 - `core/OpenVpnService.java`: the VPN service and its notifications.
 - `core/OpenConnectManagementThread.java`: the session, the tun device and the
   per-app filter.
+- `ui/`: Compose screens (`XScreen` is stateless with previews, `XRoute` wires
+  it up); `data/`: what they read from the service and the profiles.
 - `AppListActivity.java`: the app picker, used by the profile editor and by the
   Split tunnel screen.
 - `SystemBarInsets.java`: edge-to-edge padding. Call it from each new activity.
@@ -67,7 +69,9 @@ app from the phone without asking: that deletes its profiles.
 
 ## Testing
 
-There are no unit or instrumented tests. Run `lint`, then check behaviour on an
+`./gradlew testDebugUnitTest` covers the UI state logic, and
+`./gradlew connectedDebugAndroidTest` the Compose screens. Use an emulator for the
+latter: it uninstalls the app, which deletes its profiles. Run `lint`, then check behaviour on an
 emulator (start it with `-read-only`) against a temporary `ocserv` server in
 Docker (`misc/test-server/run.sh`), reachable from the emulator at `10.0.2.2`. Only a test on the phone
 shows how the real Cisco server behaves.

@@ -1,0 +1,59 @@
+package net.openconnect_vpn.android.data
+
+import android.app.Activity
+import android.preference.PreferenceManager
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import net.openconnect_vpn.android.core.OpenVpnService
+import net.openconnect_vpn.android.core.VPNConnector
+
+/**
+ * Publishes the state of [OpenVpnService] while an activity is in front.
+ *
+ * The service also needs that activity to show its login and error dialogs in,
+ * which is why this is attached to one rather than to the application.
+ */
+class VpnRepository {
+    private val mutableSnapshot = MutableStateFlow(VpnSnapshot())
+    val snapshot: StateFlow<VpnSnapshot> = mutableSnapshot.asStateFlow()
+
+    private var connector: VPNConnector? = null
+
+    fun attach(activity: Activity) {
+        connector = object : VPNConnector(activity, true) {
+            override fun onUpdate(service: OpenVpnService) {
+                service.startActiveDialog(activity)
+                mutableSnapshot.value = read(activity, service, this)
+            }
+        }
+    }
+
+    fun detach() {
+        connector?.stopActiveDialog()
+        connector?.unbind()
+        connector = null
+    }
+
+    fun disconnect() {
+        connector?.service?.stopVPN()
+    }
+
+    private fun read(activity: Activity, service: OpenVpnService, connector: VPNConnector): VpnSnapshot {
+        val lastUuid = PreferenceManager.getDefaultSharedPreferences(activity)
+            .getString("service_mUUID", null)
+        val ip = service.ipInfo
+        return VpnSnapshot(
+            state = service.connectionState,
+            profileUuid = service.profile?.uuidString ?: lastUuid,
+            startTimeMillis = service.startTime?.time ?: 0,
+            server = service.serverName.orEmpty(),
+            address = ip?.addr ?: ip?.netmask6.orEmpty(),
+            rxBytes = connector.newStats.rxBytes,
+            txBytes = connector.newStats.txBytes,
+            rxRate = connector.deltaStats.rxBytes.coerceAtLeast(0),
+            txRate = connector.deltaStats.txBytes.coerceAtLeast(0),
+            error = OpenVpnService.lastError,
+        )
+    }
+}

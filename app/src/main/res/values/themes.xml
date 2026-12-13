@@ -1,0 +1,6 @@
+<resources>
+    <!-- For activities drawn with Compose. The dialogs they still open take their colors from it. -->
+    <style name="AppTheme.Compose" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
+</resources>

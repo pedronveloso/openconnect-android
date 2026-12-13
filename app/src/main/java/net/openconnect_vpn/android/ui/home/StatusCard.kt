@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
@@ -55,7 +56,11 @@ fun StatusCard(
         contentColor = content,
         modifier = modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(
+            Modifier.padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             when (state) {
                 is ConnectionUiState.Disconnected -> Disconnected(state, onConnect)
                 is ConnectionUiState.Connecting -> Connecting(state, onDisconnect)
@@ -68,7 +73,10 @@ fun StatusCard(
 
 @Composable
 private fun Headline(text: String, dot: Color, supportingText: String?) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier
@@ -78,7 +86,7 @@ private fun Headline(text: String, dot: Color, supportingText: String?) {
             Text(text, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 12.dp))
         }
         if (supportingText != null) {
-            Text(supportingText, style = MaterialTheme.typography.bodyMedium)
+            Text(supportingText, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
         }
     }
 }
@@ -128,6 +136,7 @@ private fun ColumnScope.Connected(state: ConnectionUiState.Connected, onDisconne
     Text(
         stringResource(R.string.status_server_address, state.server, state.address),
         style = MaterialTheme.typography.bodySmall,
+        textAlign = TextAlign.Center,
     )
     Button(
         onClick = onDisconnect,
@@ -143,7 +152,7 @@ private fun ColumnScope.Connected(state: ConnectionUiState.Connected, onDisconne
 
 @Composable
 private fun Traffic(label: String, total: String, rate: String, modifier: Modifier = Modifier) {
-    Column(modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(label, style = MaterialTheme.typography.labelMedium)
         Text(total, style = MaterialTheme.typography.titleMedium)
         Text(rate, style = MaterialTheme.typography.bodySmall)

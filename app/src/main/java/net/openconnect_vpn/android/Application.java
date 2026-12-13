@@ -25,7 +25,6 @@
 package net.openconnect_vpn.android;
 
 import android.content.pm.PackageManager;
-import net.openconnect_vpn.android.core.FragCache;
 import net.openconnect_vpn.android.core.ProfileManager;
 import net.openconnect_vpn.android.core.VPNLog;
 
@@ -47,6 +46,5 @@ public class Application extends android.app.Application {
 		System.loadLibrary("openconnect");
 		System.loadLibrary("stoken");
 		ProfileManager.init(getApplicationContext());
-		FragCache.init();
 	}
 }

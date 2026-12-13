@@ -1,0 +1,25 @@
+package net.openconnect_vpn.android.data
+
+import net.openconnect_vpn.android.core.OpenConnectManagementThread
+
+/** The VPN service as it was a moment ago. */
+data class VpnSnapshot(
+    val state: Int = OpenConnectManagementThread.STATE_DISCONNECTED,
+    /** The profile in use, or else the last one used. */
+    val profileUuid: String? = null,
+    val startTimeMillis: Long = 0,
+    val server: String = "",
+    val address: String = "",
+    val rxBytes: Long = 0,
+    val txBytes: Long = 0,
+    /** Bytes in the last second. */
+    val rxRate: Long = 0,
+    val txRate: Long = 0,
+    val error: String? = null,
+) {
+    val isDisconnected: Boolean
+        get() = state == OpenConnectManagementThread.STATE_DISCONNECTED
+
+    val isConnected: Boolean
+        get() = state == OpenConnectManagementThread.STATE_CONNECTED
+}
