@@ -1,0 +1,81 @@
+# AGENTS.md
+
+A personal fork of [ics-openconnect](https://gitlab.com/openconnect/ics-openconnect),
+an Android client for Cisco AnyConnect / OpenConnect VPNs. It runs on the
+owner's phone only.
+
+## Git
+
+- Commit locally, signed off (`git commit -s`). **Never push**, and don't open
+  merge or pull requests.
+- `README.md` and `.gitlab-ci.yml` are upstream's and still name older SDK and
+  NDK versions. This file is current for the fork.
+
+## Layout
+
+- `app/`: the Android app, in Java with XML views. No Kotlin, AndroidX or
+  third-party Java libraries.
+- `external/`: the native build (OpenConnect and stoken are submodules).
+- `misc/`: the Docker build for the native libraries.
+
+Under `app/src/main/java/net/openconnect_vpn/android/`:
+
+- `core/OpenVpnService.java`: the VPN service and its notifications.
+- `core/OpenConnectManagementThread.java`: the session, the tun device and the
+  per-app filter.
+- `AppListActivity.java`: the app picker, used by the profile editor and by the
+  Split tunnel screen.
+- `SystemBarInsets.java`: edge-to-edge padding. Call it from each new activity.
+
+## Build
+
+minSdk 31, target and compile SDK 37, `arm64-v8a` only, NDK r30, JDK 21.
+On macOS:
+
+```sh
+export JAVA_HOME=$(brew --prefix openjdk@21)/libexec/openjdk.jdk/Contents/Home
+export ANDROID_HOME=$HOME/Library/Android/sdk
+./gradlew assembleRelease lint
+```
+
+The native libraries and wrapper jars are not in git. After a fresh clone, or
+after changing `external/`, build them before running Gradle:
+
+```sh
+git submodule update --init
+./misc/build-native-docker.sh
+```
+
+This takes a long time, because it runs an emulated x86-64 container.
+
+- `external/Makefile` overrides the library versions that upstream OpenConnect
+  pins. New versions need their SHA-256 updated there too.
+- nettle stays on 3.x, because stoken does not compile against nettle 4.
+
+## Signing and installing
+
+Release builds are signed using `app/release.properties` (git-ignored; keys
+`path`, `alias`, `password`). Never print or commit it. The same key has to be
+used to install over the app on the phone without losing its profiles.
+
+```sh
+adb install -r app/build/outputs/apk/release/app-release.apk
+```
+
+Installing disconnects a running VPN session, so ask first. Don't uninstall the
+app from the phone without asking: that deletes its profiles.
+
+## Testing
+
+There are no unit or instrumented tests. Run `lint`, then check behaviour on an
+emulator (start it with `-read-only`) against a temporary `ocserv` server in
+Docker, reachable from the emulator at `10.0.2.2`. Only a test on the phone
+shows how the real Cisco server behaves.
+
+## Behaviour to preserve
+
+- Changing the per-app list while connected pauses the OpenConnect mainloop,
+  establishes a new tun device, hands it to the library and only then closes the
+  old one. The session resumes without a new login.
+- When only selected apps use the VPN, this app stays in the tunnel (KeepAlive
+  needs it), and an empty list is refused because it would route everything.
