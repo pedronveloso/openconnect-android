@@ -28,18 +28,11 @@ import java.io.File;
 import java.util.Map;
 
 import android.Manifest.permission;
-import android.app.AlertDialog;
-import android.app.AlertDialog.Builder;
-import android.app.Dialog;
 import android.app.NotificationManager;
-import android.content.DialogInterface;
 import android.content.SharedPreferences;
-import android.content.DialogInterface.OnClickListener;
 import android.content.Intent;
 import android.content.SharedPreferences.OnSharedPreferenceChangeListener;
-import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
-import android.content.pm.PackageManager.NameNotFoundException;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
@@ -47,17 +40,14 @@ import android.preference.ListPreference;
 import android.preference.Preference;
 import android.preference.PreferenceManager;
 import android.preference.Preference.OnPreferenceChangeListener;
-import android.preference.Preference.OnPreferenceClickListener;
 import android.preference.PreferenceFragment;
 import net.openconnect_vpn.android.R;
-import net.openconnect_vpn.android.api.ExternalAppDatabase;
 import net.openconnect_vpn.android.core.DeviceStateReceiver;
 import net.openconnect_vpn.android.core.OpenVpnService;
 
 public class GeneralSettings extends PreferenceFragment
-		implements OnPreferenceClickListener, OnClickListener, OnSharedPreferenceChangeListener {
+		implements OnSharedPreferenceChangeListener {
 
-	private ExternalAppDatabase mExtapp;
 	private PreferenceManager mPrefs;
 
 	@Override
@@ -67,8 +57,6 @@ public class GeneralSettings extends PreferenceFragment
 
 		// Load the preferences from an XML resource
 		addPreferencesFromResource(R.xml.general_settings);
-
-		mExtapp = new ExternalAppDatabase(getActivity());
 
 		for (String s : new String[] { "netchangereconnect", "screenoff", "trace_log" }) {
 			findPreference(s).setOnPreferenceChangeListener(new OnPreferenceChangeListener() {
@@ -94,12 +82,6 @@ public class GeneralSettings extends PreferenceFragment
         for (Map.Entry<String,?> entry : sp.getAll().entrySet()) {
             this.onSharedPreferenceChanged(sp, entry.getKey());
         }
-
-		/*
-		Preference clearapi = findPreference("clearapi");
-		clearapi.setOnPreferenceClickListener(this);
-		setClearApiSummary();
-		*/
 	}
 
     @Override
@@ -165,63 +147,4 @@ public class GeneralSettings extends PreferenceFragment
 			pref.setSummary(lpref.getEntry());
 		}
     }
-
-	private void setClearApiSummary() {
-		Preference clearapi = findPreference("clearapi");
-
-		if(mExtapp.getExtAppList().isEmpty()) {
-			clearapi.setEnabled(false);
-			clearapi.setSummary(R.string.no_external_app_allowed);
-		} else { 
-			clearapi.setEnabled(true);
-			clearapi.setSummary(getString(R.string.allowed_apps,getExtAppList(", ")));
-		}
-	}
-
-	private String getExtAppList(String delim) {
-		ApplicationInfo app;
-		PackageManager pm = getActivity().getPackageManager();
-
-		String applist=null;
-		for (String packagename : mExtapp.getExtAppList()) {
-			try {
-				app = pm.getApplicationInfo(packagename, 0);
-				if (applist==null)
-					applist = "";
-				else
-					applist += delim;
-				applist+=app.loadLabel(pm);
-
-			} catch (NameNotFoundException e) {
-				// App not found. Remove it from the list
-				mExtapp.removeApp(packagename);
-			}
-		}
-
-		return applist;
-	}
-
-	@Override
-	public boolean onPreferenceClick(Preference preference) { 
-		if(preference.getKey().equals("clearapi")){
-			Builder builder = new AlertDialog.Builder(getActivity());
-			builder.setPositiveButton(R.string.clear, this);
-			builder.setNegativeButton(android.R.string.cancel, null);
-			builder.setMessage(getString(R.string.clearappsdialog,getExtAppList("\n")));
-			builder.show();
-		}
-			
-		return true;
-	}
-
-	@Override
-	public void onClick(DialogInterface dialog, int which) {
-		if( which == Dialog.BUTTON_POSITIVE){
-			mExtapp.clearAllApiApps();
-			setClearApiSummary();
-		}
-	}
-
-
-
 }

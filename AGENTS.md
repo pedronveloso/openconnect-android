@@ -13,8 +13,8 @@ owner's phone only.
 
 ## Layout
 
-- `app/`: the Android app, in Java with XML views. No Kotlin, AndroidX or
-  third-party Java libraries.
+- `app/`: the Android app. The service and core are Java. The UI is moving from
+  XML views to Jetpack Compose in Kotlin; write new UI in Compose only.
 - `external/`: the native build (OpenConnect and stoken are submodules).
 - `misc/`: the Docker build for the native libraries.
 
@@ -69,7 +69,7 @@ app from the phone without asking: that deletes its profiles.
 
 There are no unit or instrumented tests. Run `lint`, then check behaviour on an
 emulator (start it with `-read-only`) against a temporary `ocserv` server in
-Docker, reachable from the emulator at `10.0.2.2`. Only a test on the phone
+Docker (`misc/test-server/run.sh`), reachable from the emulator at `10.0.2.2`. Only a test on the phone
 shows how the real Cisco server behaves.
 
 ## Behaviour to preserve

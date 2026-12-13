@@ -55,7 +55,6 @@ public class ProfileManager {
 	private static SharedPreferences mAppPrefs;
 
 	private static final String ON_BOOT_PROFILE = "onBootProfile";
-	private static final String RESTART_ON_BOOT = "restartvpnonboot" + "_FIXME"; // FIXME
 
 	private static VpnProfile mLastConnectedVpn=null;
 
@@ -277,13 +276,6 @@ public class ProfileManager {
 		mAppPrefs.edit()
 			.putString(ON_BOOT_PROFILE, connectedProfile.getUUIDString())
 			.apply();
-	}
-
-	public synchronized static VpnProfile getOnBootProfile() {
-		if (!mAppPrefs.getBoolean(RESTART_ON_BOOT, false)) {
-			return null;
-		}
-		return get(mAppPrefs.getString(ON_BOOT_PROFILE, null));
 	}
 
 	public static VpnProfile getLastConnectedVpn() {

@@ -33,12 +33,10 @@ import net.openconnect_vpn.android.AppListActivity;
 import net.openconnect_vpn.android.ConnectionEditorActivity;
 import net.openconnect_vpn.android.R;
 import net.openconnect_vpn.android.ShowTextPreference;
-import net.openconnect_vpn.android.TokenImportActivity;
 import net.openconnect_vpn.android.VpnProfile;
 import net.openconnect_vpn.android.core.ProfileManager;
 
 import android.app.Dialog;
-import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.os.Environment;
 import android.preference.EditTextPreference;
@@ -66,7 +64,6 @@ public class ConnectionEditorFragment extends PreferenceFragment
 
     HashMap<String,Integer> fileSelectMap = new HashMap<String,Integer>();
 
-    private final int IDX_TOKEN_STRING = 65536;
     private final int IDX_APP_LIST = 65537;
 
 	@Override
@@ -150,8 +147,9 @@ public class ConnectionEditorFragment extends PreferenceFragment
 				lpref.setValue(value);
 				pref.setSummary(lpref.getEntry());
 			} else {
-				/* for ShowTextPreference entries, hide the filename */
-				if (fileSelectMap.containsKey(key) && !value.equals("")) {
+				/* hide imported filenames and the token secret */
+				if ((fileSelectMap.containsKey(key) || key.equals("token_string"))
+						&& !value.equals("")) {
 					pref.setSummary(getString(R.string.stored));
 				} else {
 					pref.setSummary(value);
@@ -249,17 +247,7 @@ public class ConnectionEditorFragment extends PreferenceFragment
 			});
 		}
 
-		Preference p = findPreference("token_string");
-		/* The TokenImport activity will set the token_string preference for us */
-		p.setOnPreferenceClickListener(new OnPreferenceClickListener() {
-			@Override
-			public boolean onPreferenceClick(Preference preference) {
-				Intent intent = new Intent(getActivity(), TokenImportActivity.class);
-				intent.putExtra(TokenImportActivity.EXTRA_UUID, mUUID);
-				startActivityForResult(intent, IDX_TOKEN_STRING);
-				return false;
-			}
-		});
+		Preference p;
 
 		p = findPreference("per_app_list");
 		/* Launch the app picker; it writes the selected package set back into
@@ -273,20 +261,6 @@ public class ConnectionEditorFragment extends PreferenceFragment
 				return false;
 			}
 		});
-
-		p = findPreference("delete_profile");
-		// don't show delete preference when not on a tv
-		if(getActivity().getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK)) {
-			p.setOnPreferenceClickListener(new OnPreferenceClickListener() {
-				@Override
-				public boolean onPreferenceClick(Preference preference) {
-					((ConnectionEditorActivity)getActivity()).askProfileRemoval();
-					return false;
-				}
-			});
-		} else {
-			getPreferenceScreen().removePreference(p);
-		}
 	}
 
 	@Override
@@ -306,16 +280,11 @@ public class ConnectionEditorFragment extends PreferenceFragment
 			return;
 		}
 
-		if (idx >= IDX_TOKEN_STRING) {
-			updatePref(prefs, "token_string");
-			updatePref(prefs, "software_token");
-		} else {
-			Uri path = data.getData();
-			String key = ProfileManager.fileSelectKeys[idx];
-			ShowTextPreference p = (ShowTextPreference)findPreference(key);
-			String new_path = ProfileManager.storeFilePref(mProfile, key, path);
-			p.setText(new_path);
-			updatePref(prefs, key);
-		}
+		Uri path = data.getData();
+		String key = ProfileManager.fileSelectKeys[idx];
+		ShowTextPreference p = (ShowTextPreference)findPreference(key);
+		String new_path = ProfileManager.storeFilePref(mProfile, key, path);
+		p.setText(new_path);
+		updatePref(prefs, key);
 	}
 }

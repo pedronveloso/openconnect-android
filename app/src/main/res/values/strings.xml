@@ -5,28 +5,7 @@
     <string name="app">OpenConnect</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
-    <string name="next">Next</string>
-    <string name="finish">Finish</string>
-    <string name="securid_info">SecurID info</string>
-    <string name="feedback_plea">Taking a few seconds to rate an app is very important for the developer.  It allows us to continually improve the experience, and helps other users decide whether an app is right for them. How about telling us what you think?</string>
-    <string name="i_love_it">I love it</string>
-    <string name="needs_work">Needs work</string>
-    <string name="maybe_later">Maybe later</string>
     <string name="about_openconnect">About OpenConnect</string>
-    <string name="securid_none_defined">None of your VPN profiles have a SecurID token string set.\n\nTo add one, import an \"sdtid\" file or click on a \"http://127.0.0.1/securid\" URL from your email.  See the FAQ for more information.</string>
-    <string name="securid_parse_error">Unable to parse the SecurID token string in this profile.</string>
-    <string name="securid_internal_error">Unable to access the VPN profile.  Please file a bug report with the author.</string>
-    <string name="securid_encrypted">This profile\'s SecurID token string is encrypted. Try re-importing it.</string>
-    <string name="copy">Copy</string>
-    <string name="next_tokencode">Next tokencode:</string>
-    <string name="using_pin">Using PIN:</string>
-    <string name="token_sn">Token S/N:</string>
-    <string name="exp_date">Expiration date:</string>
-    <string name="gmt">Current time (GMT):</string>
-    <string name="dev_id">SecurID device ID:</string>
-    <string name="enter_pin">Enter PIN:</string>
-    <string name="new_pin">New PIN</string>
-    <string name="skip">Skip</string>
     <string name="vpn_list_title">Profiles</string>
     <string name="status">Status</string>
     <string name="log">Log</string>
@@ -44,15 +23,10 @@
     <string name="use_dtls">Use DTLS</string>
     <string name="use_dtls_summary">Connect over UDP</string>
 
-    <string name="add_new_button">Add new connection</string>
-    <string name="delete_profile">Delete profile</string>
     <string name="sni">Custom SNI</string>
     <string name="sni_hint">Enter value that should always be sent as TLS client SNI:</string>
 
     <string name="copied_entry">Copied to clipboard.</string>
-    <string name="faq">FAQ</string>
-    <string name="question_abbrev">Q:</string>
-    <string name="answer_abbrev">A:</string>
     <string name="speed_waiting">Waiting for state message…</string>
     <string name="generalsettings">Settings</string>
     <string name="edit_profile_title">Editing \"%s\"</string>
@@ -73,9 +47,6 @@
     <string name="getproxy_error">Error getting proxy settings: %s</string>
     <string name="no_vpn_profiles_defined">No VPN profiles defined.</string>
     <string name="add_new_vpn_hint">Use the &lt;img src=\"ic_menu_add\"/&gt; icon to add a new VPN</string>
-    <string name="faq_hint">Be sure to also check out the FAQ if you have not used OpenConnect before.</string>
-    <string name="send_minidump">Send Minidump to developer</string>
-    <string name="send_minidump_summary">Sends debugging information about last crash to developer</string>
     <string name="notification_input_needed">User input needed</string>
     <string name="notification_touch_here">Touch here to jump to OpenConnect</string>
     <string name="state_connected_to">Connected to %1$s</string>
@@ -86,22 +57,14 @@
     <string name="statusline_bytecount">↓%2$s/s %1$s - ↑%4$s/s %3$s</string>
     <string name="login_title">%s login</string>
     <string name="add">Add</string>
-    <string name="prompt">%1$s attempts to control %2$s</string>
-    <string name="remote_warning">By proceeding, you are giving the application permission to completely control OpenConnect for Android and to intercept all network traffic. <b> Do NOT accept unless you trust the application. </b> Otherwise, you run the risk of having your data compromised by malicious software."</string>
-    <string name="remote_trust">I trust this application.</string>
-    <string name="no_external_app_allowed">No app allowed to use external API</string>
-    <string name="allowed_apps">Allowed apps: %s</string>
-    <string name="clearappsdialog">Clear list of allowed external apps?\nCurrent list of allowed apps:\n\n%s</string>
     <string name="screenoff_summary">Pause the connection when the screen is off, to save battery life.</string>
     <string name="screenoff_title">Pause when asleep</string>
     <string name="save_password">Save Password</string>
     <string name="cannotparsecert">Cannot display certificate information</string>
     <string name="vpnbehaviour">VPN behavior</string>
-    <string name="allow_vpn_changes">Allow changes to VPN Profiles</string>
     <!-- OpenConnect preference strings -->
     <string name="server">Server</string>
     <string name="profile_name">Profile name</string>
-    <string name="profile_label">Profile:</string>
     <string name="server_address">Server address</string>
     <string name="ca_certificate">CA certificate</string>
     <string name="authentication">Authentication</string>
@@ -111,28 +74,10 @@
     <string name="software_token">Software token</string>
     <string name="token_string">Token string</string>
     <string name="enter_token_string">Enter token string:</string>
-    <string name="token_string_examples_0">Valid formats include:</string>
-    <string name="token_string_examples_1" translatable="false">29624-04141-91521-01027-05321-47115-52307-30331-00256-47622-00007-44173-12504-44077-52716-73535-5</string>
-    <string name="token_string_examples_2" translatable="false">http://127.0.0.1/securid/ctf?ctfData=213797568467227240150540165305516771132574111177500436764173125710437026671675121</string>
-    <string name="token_string_examples_3" translatable="false">com.rsa.securid.iphone://ctf?ctfData=280670666747751343027701722017126407551472632305635574224173125614664606671656613</string>
-    <string name="token_bad_string_title">Token string is not valid</string>
-    <string name="token_bad_string_summary">The supplied string cannot be parsed.  Please check for errors and resubmit.</string>
-    <string name="token_need_devid">This token is tied to a specific Device ID, usually found on the "About" screen in the RSA SecurID Software Token app.  Enter the Device ID here:</string>
-    <string name="token_need_password">Enter password to unlock token:</string>
-    <string name="token_bad_devid_title">Device ID is not valid</string>
-    <string name="token_bad_devid_summary">The supplied device ID is not suitable for this token.  Please check for errors and resubmit.</string>
-    <string name="token_bad_password_title">Password is not valid</string>
-    <string name="token_bad_password_summary">The supplied password is not suitable for this token.  Please check for errors and resubmit.</string>
-    <string name="import_from_file">Import from file&#8230;</string>
-    <string name="clear_token">Clear token</string>
-    <string name="choose_existing_vpn">Select the VPN profile that will be used with this token, or add a new one:</string>
-    <string name="new_vpn_option">Add new VPN profile&#8230;</string>
     <string name="clear_saved_passwords">Clear saved passwords</string>
     <string name="clear_saved_passwords_confirm">Are you sure you want to erase all stored credentials?</string>
     <string name="yes">Yes</string>
     <string name="no">No</string>
-    <string name="not_required">Not required</string>
-    <string name="unknown">Unknown</string>
     <string name="batch_mode">Batch mode</string>
     <string name="reported_os">Reported OS</string>
     <string name="reported_user_agent_override">Override reported User-Agent</string>

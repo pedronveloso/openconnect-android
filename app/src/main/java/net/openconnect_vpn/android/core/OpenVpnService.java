@@ -47,7 +47,6 @@ import net.openconnect_vpn.android.R;
 import net.openconnect_vpn.android.VpnProfile;
 import net.openconnect_vpn.android.api.GrantPermissionsActivity;
 import net.openconnect_vpn.android.core.VPNLog.LogArrayAdapter;
-import net.openconnect_vpn.android.fragments.FeedbackFragment;
 
 import java.net.InetAddress;
 import java.util.Date;
@@ -494,7 +493,6 @@ public class OpenVpnService extends VpnService {
 				if (mConnectionState == OpenConnectManagementThread.STATE_CONNECTED &&
 						mKeepAlive == null) {
 					registerKeepAlive();
-					FeedbackFragment.recordUse(getApplicationContext(), true);
 				}
 			}
 		});
