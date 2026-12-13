@@ -96,12 +96,6 @@ CompoundButton.OnCheckedChangeListener, DialogInterface.OnClickListener {
 	}
 
 	@Override
-	public void onBackPressed() {
-		setResult(RESULT_CANCELED);
-		finish();
-	}
-
-	@Override
 	public void onCheckedChanged(CompoundButton button, boolean checked) {
 		mButton.setEnabled(checked);
 	}
