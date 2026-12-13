@@ -1,0 +1,20 @@
+# Builds the native libraries and wrapper jars (see misc/build-native-docker.sh).
+# The NDK is only published for x86_64 Linux, hence the platform.
+FROM --platform=linux/amd64 debian:trixie
+
+ENV NDK_VERSION=r30 \
+    NDK_SHA1=5107f898313790e449e87eee2183d9a20602dee9
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ant autoconf automake autopoint bison build-essential bzip2 ca-certificates \
+        curl flex gettext git libtool m4 patch pkg-config python3 unzip wget \
+        xz-utils openjdk-21-jdk-headless \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN mkdir -p /opt/android-sdk-linux_x86 && cd /opt/android-sdk-linux_x86 \
+    && curl -fsSLo ndk.zip https://dl.google.com/android/repository/android-ndk-$NDK_VERSION-linux.zip \
+    && echo "$NDK_SHA1  ndk.zip" | sha1sum -c - \
+    && unzip -q ndk.zip && rm ndk.zip
+
+ENV NDK=/opt/android-sdk-linux_x86/android-ndk-r30
+WORKDIR /build
