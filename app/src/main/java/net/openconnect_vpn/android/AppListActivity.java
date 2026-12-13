@@ -110,6 +110,7 @@ public class AppListActivity extends Activity {
 	@Override
 	protected void onCreate(Bundle savedInstanceState) {
 		super.onCreate(savedInstanceState);
+		SystemBarInsets.apply(this);
 
 		mUUID = getIntent().getStringExtra(EXTRA_PROFILE_UUID);
 		if (mUUID == null) {

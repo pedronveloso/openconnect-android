@@ -666,25 +666,21 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 	 * or the set of apps excluded from it ("exclude").  In "all" mode (the default)
 	 * every app uses the tunnel and nothing is configured here.  Unknown/uninstalled
 	 * packages are skipped so a stale entry can't abort the connection.
+	 *
+	 * Returns false if "include" mode has no installed app: a Builder with no
+	 * allowed app would send *every* app through the tunnel.
 	 */
-	private void setAppFilter(VpnService.Builder b) {
+	private boolean setAppFilter(VpnService.Builder b) {
 		String mode = getStringPref("per_app_mode");
-		if (!mode.equals("include") && !mode.equals("exclude")) {
-			return;
-		}
-
-		Set<String> apps = getStringSetPref("per_app_list");
-		if (apps.isEmpty()) {
-			if (mode.equals("include")) {
-				log("Per-app VPN: 'include' mode with no apps selected; routing nothing");
-			}
-			return;
+		boolean include = mode.equals("include");
+		if (!include && !mode.equals("exclude")) {
+			return true;
 		}
 
 		int applied = 0;
-		for (String pkg : apps) {
+		for (String pkg : getStringSetPref("per_app_list")) {
 			try {
-				if (mode.equals("include")) {
+				if (include) {
 					b.addAllowedApplication(pkg);
 				} else {
 					b.addDisallowedApplication(pkg);
@@ -694,7 +690,20 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 				log("Per-app VPN: skipping uninstalled package '" + pkg + "'");
 			}
 		}
+
+		if (include) {
+			if (applied == 0) {
+				return false;
+			}
+			try {
+				/* KeepAlive's DNS probes have to go through the tunnel */
+				b.addAllowedApplication(mContext.getPackageName());
+			} catch (PackageManager.NameNotFoundException e) {
+				throw new IllegalStateException(e);
+			}
+		}
 		log("Per-app VPN: mode=" + mode + ", " + applied + " app(s)");
+		return true;
 	}
 
 	private void errorAlert(String message) {
@@ -782,7 +791,11 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 
 		VpnService.Builder b = mOpenVPNService.getVpnServiceBuilder();
 		setIPInfo(b);
-		setAppFilter(b);
+		if (!setAppFilter(b)) {
+			log("Per-app VPN: 'include' mode with no installed apps selected");
+			errorAlert(mContext.getString(R.string.per_app_include_warning));
+			return false;
+		}
 
 		ParcelFileDescriptor pfd;
 		try {
