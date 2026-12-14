@@ -24,7 +24,7 @@ class VpnRepository {
         connector = object : VPNConnector(activity, true) {
             override fun onUpdate(service: OpenVpnService) {
                 service.startActiveDialog(activity)
-                mutableSnapshot.value = read(activity, service, this)
+                mutableSnapshot.value = read(activity, service, this).withClock(System.currentTimeMillis())
             }
         }
     }

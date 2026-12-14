@@ -27,7 +27,8 @@ fun homeUiState(snapshot: VpnSnapshot, profiles: List<Profile>, stepNames: List<
     val connection = when {
         snapshot.isConnected -> ConnectionUiState.Connected(
             profileName = name,
-            uptime = OpenVpnService.formatElapsedTime(snapshot.startTimeMillis),
+            // it takes a start time and counts from now
+            uptime = OpenVpnService.formatElapsedTime(System.currentTimeMillis() - snapshot.uptimeSeconds * 1000),
             downloaded = OpenVpnService.humanReadableByteCount(snapshot.rxBytes, false),
             uploaded = OpenVpnService.humanReadableByteCount(snapshot.txBytes, false),
             downloadRate = OpenVpnService.humanReadableByteCount(snapshot.rxRate, true) + "/s",

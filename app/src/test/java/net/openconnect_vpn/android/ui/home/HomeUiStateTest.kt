@@ -51,12 +51,13 @@ class HomeUiStateTest {
             VpnSnapshot(
                 state = OpenConnectManagementThread.STATE_CONNECTED,
                 profileUuid = "b",
-                startTimeMillis = System.currentTimeMillis(),
+                uptimeSeconds = 65,
                 rxBytes = 512,
                 txRate = 1,
             ),
         )
         val connection = result.connection as ConnectionUiState.Connected
+        assertEquals("01:05", connection.uptime)
         assertEquals("512 B", connection.downloaded)
         assertEquals("8 bit/s", connection.uploadRate)
         assertTrue(result.connected)

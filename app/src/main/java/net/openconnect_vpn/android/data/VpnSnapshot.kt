@@ -17,6 +17,8 @@ data class VpnSnapshot(
     val txRate: Long = 0,
     val error: String? = null,
     val errorProfileUuid: String? = null,
+    /** Ticks while connected, so that an idle link still publishes changes. */
+    val uptimeSeconds: Long = 0,
 ) {
     val isDisconnected: Boolean
         get() = state == OpenConnectManagementThread.STATE_DISCONNECTED
@@ -24,3 +26,7 @@ data class VpnSnapshot(
     val isConnected: Boolean
         get() = state == OpenConnectManagementThread.STATE_CONNECTED
 }
+
+/** This snapshot as of [nowMillis]. */
+fun VpnSnapshot.withClock(nowMillis: Long): VpnSnapshot =
+    if (isConnected) copy(uptimeSeconds = (nowMillis - startTimeMillis) / 1000) else this
