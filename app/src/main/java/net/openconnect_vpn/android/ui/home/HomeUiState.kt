@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import java.util.Date
 import net.openconnect_vpn.android.core.OpenVpnService
 import net.openconnect_vpn.android.data.Profile
+import net.openconnect_vpn.android.data.Prompt
 import net.openconnect_vpn.android.data.VpnSnapshot
 
 @Immutable
@@ -15,6 +16,7 @@ data class HomeUiState(
     val connected: Boolean = false,
     /** False only when nothing is connected or connecting. */
     val busy: Boolean = false,
+    val prompt: Prompt? = null,
 ) {
     val current: Profile?
         get() = profiles.firstOrNull { it.uuid == currentUuid }

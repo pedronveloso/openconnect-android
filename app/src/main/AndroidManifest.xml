@@ -33,6 +33,7 @@
             android:exported="true"
             android:name=".MainActivity"
             android:theme="@style/AppTheme.Compose"
+            android:windowSoftInputMode="adjustResize"
             tools:ignore="ExportedActivity" >
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

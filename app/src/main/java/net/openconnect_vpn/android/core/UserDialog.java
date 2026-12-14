@@ -44,15 +44,15 @@ public abstract class UserDialog {
 	}
 
 	public Object waitForResponse() {
-		while (mResult == null) {
-			synchronized (this) {
+		synchronized (this) {
+			while (mResult == null) {
 				try {
 					this.wait();
 				} catch (InterruptedException e) {
 				}
 			}
+			return mResult;
 		}
-		return mResult;
 	}
 
 	protected void finish(Object result) {

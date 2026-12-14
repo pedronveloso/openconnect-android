@@ -55,6 +55,7 @@ import org.infradead.libopenconnect.LibOpenConnect;
 import net.openconnect_vpn.android.AuthFormHandler;
 import net.openconnect_vpn.android.R;
 import net.openconnect_vpn.android.VpnProfile;
+import net.openconnect_vpn.android.data.TwoStepLogin;
 
 public class OpenConnectManagementThread implements Runnable, OpenVPNManagement {
 
@@ -80,6 +81,7 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 	private LibOpenConnect mOC;
 	private boolean mAuthgroupSet = false;
 	private String mLastFormDigest;
+	private final TwoStepLogin mTwoStep = new TwoStepLogin();
 	private HashMap<String,Boolean> mAcceptedCerts = new HashMap<String,Boolean>();
 	private HashMap<String,Boolean> mRejectedCerts = new HashMap<String,Boolean>();
 	private boolean mAuthDone = false;
@@ -246,7 +248,8 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 			}
 
 			setState(STATE_USER_PROMPT);
-			AuthFormHandler h = new AuthFormHandler(mPrefs, authForm, mAuthgroupSet, mLastFormDigest);
+			AuthFormHandler h = new AuthFormHandler(mPrefs, authForm, mAuthgroupSet,
+					mLastFormDigest, mTwoStep);
 
 			Integer response = (Integer)mOpenVPNService.promptUser(h);
 			if (response == OC_FORM_RESULT_OK) {

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
@@ -18,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -30,6 +32,9 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import net.openconnect_vpn.android.R
 import net.openconnect_vpn.android.data.Profile
+import net.openconnect_vpn.android.data.Prompt
+import net.openconnect_vpn.android.ui.prompt.CertificateDialog
+import net.openconnect_vpn.android.ui.prompt.LoginCard
 import net.openconnect_vpn.android.ui.components.EmptyState
 import net.openconnect_vpn.android.ui.components.NavigationRow
 import net.openconnect_vpn.android.ui.components.SectionCard
@@ -56,7 +61,9 @@ fun HomeScreen(state: HomeUiState, actions: HomeActions, modifier: Modifier = Mo
     var switching by rememberSaveable { mutableStateOf<String?>(null) }
 
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .imePadding(),
         topBar = { HomeTopBar(actions, onAdd = { adding = true }) },
     ) { insets ->
         if (state.profiles.isEmpty()) {
@@ -85,12 +92,17 @@ fun HomeScreen(state: HomeUiState, actions: HomeActions, modifier: Modifier = Mo
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 item {
-                    StatusCard(
-                        state = state.connection,
-                        onConnect = { state.currentUuid?.let(actions::connect) },
-                        onDisconnect = actions::disconnect,
-                        onViewLog = actions::openLog,
-                    )
+                    if (state.prompt is Prompt.Login) {
+                        // a new form starts from its own values, not from what was typed into the last
+                        key(state.prompt.responder) { LoginCard(state.prompt) }
+                    } else {
+                        StatusCard(
+                            state = state.connection,
+                            onConnect = { state.currentUuid?.let(actions::connect) },
+                            onDisconnect = actions::disconnect,
+                            onViewLog = actions::openLog,
+                        )
+                    }
                 }
                 item {
                     SectionCard {
@@ -127,6 +139,9 @@ fun HomeScreen(state: HomeUiState, actions: HomeActions, modifier: Modifier = Mo
         }
     }
 
+    if (state.prompt is Prompt.Certificate) {
+        CertificateDialog(state.prompt)
+    }
     if (adding) {
         AddProfileDialog(
             onAdd = {

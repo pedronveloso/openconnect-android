@@ -41,7 +41,7 @@
     <string name="add">Add</string>
     <string name="screenoff_summary">Pause the connection when the screen is off, to save battery life.</string>
     <string name="screenoff_title">Pause when asleep</string>
-    <string name="save_password">Save Password</string>
+    <string name="save_password">Save password</string>
     <string name="cannotparsecert">Cannot display certificate information</string>
     <string name="vpnbehaviour">VPN behavior</string>
     <!-- OpenConnect preference strings -->
@@ -104,7 +104,6 @@
     <string name="dpd_value">DPD timeout</string>
     <string name="dpd_value_message">Enter the new timeout value, in seconds. Typical values range from 30 to 600.</string>
     <string name="cert_warning_title">Certificate warning</string>
-    <string name="cert_warning_message">The certificate from VPN server \"%1$s\" failed verification.\n\nReason: \"%2$s\"\nSHA1: %3$s\n\nConnect anyway?</string>
     <string name="cert_warning_just_once">Just once</string>
     <string name="cert_warning_always_connect">Always connect</string>
     <string name="vpn_protocol">VPN Protocol</string>
@@ -146,4 +145,10 @@
     <string name="server_label">Server</string>
     <string name="vpn_ip_label">Your VPN IP</string>
     <string name="uptime_label">Connected for</string>
+    <string name="password">Password</string>
+    <string name="show_password">Show password</string>
+    <string name="hide_password">Hide password</string>
+    <string name="copy_fingerprint">Copy fingerprint</string>
+    <string name="cert_do_not_connect">Don\'t connect</string>
+    <string name="cert_warning_body">The certificate from \"%1$s\" could not be verified (%2$s). Someone may be able to read or change your traffic. Only continue if you know this fingerprint:</string>
 </resources>

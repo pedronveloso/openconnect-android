@@ -24,14 +24,14 @@
 
 package net.openconnect_vpn.android.core;
 
-import net.openconnect_vpn.android.R;
-import android.app.AlertDialog;
+import net.openconnect_vpn.android.data.CertificateResponder;
+import net.openconnect_vpn.android.data.Prompt;
+import net.openconnect_vpn.android.data.Prompts;
+
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.SharedPreferences;
 
-public class CertWarningDialog extends UserDialog
-	implements DialogInterface.OnClickListener, DialogInterface.OnDismissListener {
+public class CertWarningDialog extends UserDialog implements CertificateResponder {
 
 	public static final int RESULT_NO = 0;
 	public static final int RESULT_ONCE = 1;
@@ -40,9 +40,6 @@ public class CertWarningDialog extends UserDialog
 	public String mHostname;
 	public String mCertSHA1;
 	public String mReason;
-
-	private int mAccept = RESULT_NO;
-	private AlertDialog mAlert;
 
 	public CertWarningDialog(SharedPreferences prefs, String hostname, String certSHA1, String reason) {
 		super(prefs);
@@ -59,40 +56,32 @@ public class CertWarningDialog extends UserDialog
 	@Override
 	public void onStart(Context context) {
 		super.onStart(context);
-		mAlert = new AlertDialog.Builder(context)
-			.setTitle(R.string.cert_warning_title)
-			.setMessage(context.getString(R.string.cert_warning_message,
-					mHostname, mReason, mCertSHA1))
-			.setPositiveButton(R.string.cert_warning_always_connect, this)
-			.setNeutralButton(R.string.cert_warning_just_once, this)
-			.setNegativeButton(R.string.no, this)
-			.create();
-		mAlert.setOnDismissListener(this);
-		mAlert.show();
-	}
-
-	@Override
-	public void onDismiss(DialogInterface dialog) {
-		// catches Pos/Neg/Neutral and Back button presses
-		finish(mAccept);
-		mAlert = null;
-	}
-
-	@Override
-	public void onClick(DialogInterface dialog, int which) {
-		if (which == DialogInterface.BUTTON_POSITIVE) {
-			mAccept = RESULT_ALWAYS;
-		} else if (which == DialogInterface.BUTTON_NEUTRAL) {
-			mAccept = RESULT_ONCE;
-		}
+		Prompts.show(new Prompt.Certificate(mHostname, mReason, mCertSHA1, this));
 	}
 
 	@Override
 	public void onStop(Context context) {
 		super.onStop(context);
-		finish(null);
-		if (mAlert != null) {
-			mAlert.dismiss();
-		}
+		Prompts.clear();
+	}
+
+	@Override
+	public void reject() {
+		answer(RESULT_NO);
+	}
+
+	@Override
+	public void acceptOnce() {
+		answer(RESULT_ONCE);
+	}
+
+	@Override
+	public void acceptAlways() {
+		answer(RESULT_ALWAYS);
+	}
+
+	private void answer(int result) {
+		Prompts.clear();
+		finish(result);
 	}
 }

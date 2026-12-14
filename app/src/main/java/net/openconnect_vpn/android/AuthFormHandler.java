@@ -28,40 +28,37 @@ import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.List;
 
+import net.openconnect_vpn.android.core.UserDialog;
+import net.openconnect_vpn.android.data.LoginField;
+import net.openconnect_vpn.android.data.LoginResponder;
+import net.openconnect_vpn.android.data.LoginSelect;
+import net.openconnect_vpn.android.data.Prompt;
+import net.openconnect_vpn.android.data.Prompts;
+import net.openconnect_vpn.android.data.TwoStepLogin;
+
 import org.infradead.libopenconnect.LibOpenConnect;
 
-import net.openconnect_vpn.android.core.UserDialog;
-
-import android.app.AlertDialog;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.SharedPreferences;
-import android.text.InputType;
-import android.text.method.PasswordTransformationMethod;
 import android.util.Log;
-import android.view.KeyEvent;
-import android.view.View;
-import android.view.ViewGroup.LayoutParams;
-import android.view.inputmethod.EditorInfo;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
-import android.widget.CheckBox;
-import android.widget.EditText;
-import android.widget.LinearLayout;
-import android.widget.Spinner;
-import android.widget.TextView;
 
-public class AuthFormHandler extends UserDialog
-		implements DialogInterface.OnClickListener, DialogInterface.OnDismissListener {
+/*
+ * Answers one of the server's login forms: from what was saved, or by publishing
+ * it for the screen to show. While the form is up, opt.userData holds what has
+ * been typed or chosen, so that it survives the screen being torn down.
+ */
+public class AuthFormHandler extends UserDialog implements LoginResponder {
 
 	public static final String TAG = "OpenConnect";
 
-	private LibOpenConnect.AuthForm mForm;
-	private Context mContext;
-	private boolean isOK;
-	private AlertDialog mAlert;
+	/* the field added to a username-only form, for the password asked next */
+	private static final String HELD_FIELD = "held-password";
+	/* the preference key the server's password form saves under */
+	private static final String PASSWORD_KEY_PREF = "password_field";
 
-	private CheckBox savePassword = null;
+	private LibOpenConnect.AuthForm mForm;
+	private final TwoStepLogin mTwoStep;
+
 	private boolean noSave = false;
 	private String formPfx;
 
@@ -69,8 +66,8 @@ public class AuthFormHandler extends UserDialog
 	private boolean mAuthgroupSet;
 	private boolean mAllFilled = true;
 
-	private TextView mFirstEmptyText;
-	private TextView mFirstText;
+	private String mHeld;
+	private Boolean mSavePassword;
 
 	private static final int BATCH_MODE_DISABLED = 0;
 	private static final int BATCH_MODE_EMPTY_ONLY = 1;
@@ -78,10 +75,11 @@ public class AuthFormHandler extends UserDialog
 	private static final int BATCH_MODE_ABORTED = 3;
 
 	public AuthFormHandler(SharedPreferences prefs, LibOpenConnect.AuthForm form, boolean authgroupSet,
-			String lastFormDigest) {
+			String lastFormDigest, TwoStepLogin twoStep) {
 		super(prefs);
 
 		mForm = form;
+		mTwoStep = twoStep;
 		mAuthgroupSet = authgroupSet;
 		formPfx = getFormPrefix(mForm);
 		noSave = getBooleanPref("disable_username_caching");
@@ -107,22 +105,6 @@ public class AuthFormHandler extends UserDialog
 
 	public String getFormDigest() {
 		return formPfx;
-	}
-
-	@Override
-	public void onDismiss(DialogInterface dialog) {
-		// catches OK, Cancel, and Back button presses
-		if (isOK) {
-			saveAndStore();
-		}
-		finish(isOK ? LibOpenConnect.OC_FORM_RESULT_OK : LibOpenConnect.OC_FORM_RESULT_CANCELLED);
-	}
-
-	@Override
-	public void onClick(DialogInterface dialog, int which) {
-		if (which == DialogInterface.BUTTON_POSITIVE) {
-			isOK = true;
-		}
 	}
 
 	private String digest(String s) {
@@ -172,139 +154,22 @@ public class AuthFormHandler extends UserDialog
 		return "FORMDATA-" + digest(in.toString()) + "-";
 	}
 
-	private void fixPadding(View v) {
+	private static boolean isIgnored(LibOpenConnect.FormOpt opt) {
+		return (opt.flags & LibOpenConnect.OC_FORM_OPT_IGNORE) != 0;
 	}
 
-	private LinearLayout.LayoutParams fillWidth =
-			new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-
-	private LinearLayout newHorizLayout(String label) {
-		LinearLayout ll = new LinearLayout(mContext);
-		ll.setOrientation(LinearLayout.HORIZONTAL);
-		ll.setLayoutParams(fillWidth);
-		fixPadding(ll);
-
-		TextView tv = new TextView(mContext);
-		tv.setText(label);
-		ll.addView(tv);
-
-		return ll;
-	}
-
-	private LinearLayout newTextBlank(LibOpenConnect.FormOpt opt, String defval) {
-		LinearLayout ll = newHorizLayout(opt.label);
-
-		TextView tv = new EditText(mContext);
-		tv.setLayoutParams(fillWidth);
-		if (defval == null) {
-			defval = opt.value != null ? opt.value : "";
-		}
-		tv.setText(defval);
-
-		if (mFirstEmptyText == null && defval.equals("")) {
-			mFirstEmptyText = tv;
-		}
-		if (mFirstText == null) {
-			mFirstText = tv;
-		}
-
-		int baseType = (opt.flags & LibOpenConnect.OC_FORM_OPT_NUMERIC) != 0 ?
-				InputType.TYPE_CLASS_NUMBER : InputType.TYPE_CLASS_TEXT;
-		if (opt.type == LibOpenConnect.OC_FORM_OPT_PASSWORD) {
-			tv.setInputType(baseType | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-			tv.setTransformationMethod(PasswordTransformationMethod.getInstance());
-		} else {
-			tv.setInputType(baseType | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
-		}
-		tv.setOnEditorActionListener(new TextView.OnEditorActionListener() {
-			@Override
-			public boolean onEditorAction(TextView textView, int actionId, KeyEvent keyEvent) {
-				if (actionId == EditorInfo.IME_ACTION_DONE ||
-						(keyEvent != null &&
-								keyEvent.getKeyCode() == KeyEvent.KEYCODE_ENTER &&
-								keyEvent.getAction() == KeyEvent.ACTION_DOWN)) {
-					isOK = true;
-					mAlert.dismiss();
-					return true;
-				} else {
-					return false;
-				}
-			}
-		});
-
-		opt.userData = tv;
-		ll.addView(tv);
-		return ll;
-	}
-
-	private void spinnerSelect(LibOpenConnect.FormOpt opt, int index) {
-		LibOpenConnect.FormChoice fc = opt.choices.get((int)index);
-		String s = fc.name != null ? fc.name : "";
-
-		if (opt.userData == null) {
-			// first run
-			opt.userData = s;
-		} else if (!s.equals(opt.userData)) {
-			opt.value = s;
-			mAlert.dismiss();
-			finish(LibOpenConnect.OC_FORM_RESULT_NEWGROUP);
-		}
-	}
-
-	private LinearLayout newDropdown(final LibOpenConnect.FormOpt opt, int selection) {
-		List<String> choiceList = new ArrayList<String>();
-
-	    ArrayAdapter<String> adapter = new ArrayAdapter<String>(mContext,
-	    		android.R.layout.simple_spinner_item, choiceList);
-	    adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-
-	    for (LibOpenConnect.FormChoice fc : opt.choices) {
-	    	choiceList.add(fc.label);
-	    };
-
-		Spinner sp = new Spinner(mContext);
-		sp.setAdapter(adapter);
-		sp.setLayoutParams(fillWidth);
-
-		sp.setSelection(selection);
-		spinnerSelect(opt, selection);
-
-		sp.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-
-			@Override
-			public void onItemSelected(AdapterView<?> parent, View view,
-					int position, long id) {
-				spinnerSelect(opt, (int)id);
-			}
-
-			@Override
-			public void onNothingSelected(AdapterView<?> arg0) {
-			}
-		});
-
-		LinearLayout ll = newHorizLayout(opt.label);
-		ll.addView(sp);
-
-		return ll;
-	}
-
-	private CheckBox newSavePasswordView(boolean isChecked) {
-		CheckBox cb = new CheckBox(mContext);
-		cb.setText(R.string.save_password);
-		cb.setChecked(isChecked);
-		fixPadding(cb);
-		return cb;
+	private boolean savePasswordPref(String prefix) {
+		return !getStringPref(prefix + "savePass").equals("false");
 	}
 
 	private void saveAndStore() {
 		for (LibOpenConnect.FormOpt opt : mForm.opts) {
-			if ((opt.flags & LibOpenConnect.OC_FORM_OPT_IGNORE) != 0) {
+			if (isIgnored(opt)) {
 				continue;
 			}
 			switch (opt.type) {
 			case LibOpenConnect.OC_FORM_OPT_TEXT: {
-				TextView tv = (TextView)opt.userData;
-				String s = tv.getText().toString();
+				String s = (String)opt.userData;
 				if (!noSave) {
 					setStringPref(formPfx + getOptDigest(opt), s);
 				}
@@ -312,18 +177,18 @@ public class AuthFormHandler extends UserDialog
 				break;
 			}
 			case LibOpenConnect.OC_FORM_OPT_PASSWORD: {
-				TextView tv = (TextView)opt.userData;
-				String s = tv.getText().toString();
-				if (savePassword != null) {
-					boolean checked = savePassword.isChecked();
-					setStringPref(formPfx + getOptDigest(opt), checked ? s : "");
-					setStringPref(formPfx + "savePass", checked ? "true" : "false");
+				String s = (String)opt.userData;
+				if (mSavePassword != null) {
+					storePassword(opt, s, mSavePassword);
 				}
 				opt.value = s;
 				break;
 			}
 			case LibOpenConnect.OC_FORM_OPT_SELECT:
 				String s = (String)opt.userData;
+				if (s == null) {
+					break;
+				}
 				if (!noSave) {
 					setStringPref(formPfx + getOptDigest(opt), s);
 					if ("group_list".equals(opt.name)) {
@@ -334,6 +199,33 @@ public class AuthFormHandler extends UserDialog
 				break;
 			}
 		}
+	}
+
+	private void storePassword(LibOpenConnect.FormOpt opt, String password, boolean save) {
+		setStringPref(formPfx + getOptDigest(opt), save ? password : "");
+		setStringPref(formPfx + "savePass", save ? "true" : "false");
+		if (TwoStepLogin.asksOnlyForPassword(mForm)) {
+			setStringPref(PASSWORD_KEY_PREF, formPfx + getOptDigest(opt));
+			setStringPref(PASSWORD_KEY_PREF + "_save", formPfx);
+		}
+	}
+
+	/* Answers a password form with what was typed alongside the username. */
+	private boolean useHeldPassword() {
+		String password = mTwoStep.getHeldPassword();
+		mTwoStep.forget();
+		if (password == null || !TwoStepLogin.asksOnlyForPassword(mForm)) {
+			return false;
+		}
+		for (LibOpenConnect.FormOpt opt : mForm.opts) {
+			if (!isIgnored(opt) && opt.type == LibOpenConnect.OC_FORM_OPT_PASSWORD) {
+				opt.value = password;
+				if (!noSave) {
+					storePassword(opt, password, mTwoStep.getHeldSave());
+				}
+			}
+		}
+		return true;
 	}
 
 	// If the user had saved a preferred authgroup, submit a NEWGROUP request before rendering the form
@@ -368,6 +260,9 @@ public class AuthFormHandler extends UserDialog
 		if (setAuthgroup()) {
 			return LibOpenConnect.OC_FORM_RESULT_NEWGROUP;
 		}
+		if (useHeldPassword()) {
+			return LibOpenConnect.OC_FORM_RESULT_OK;
+		}
 		if (batchMode != BATCH_MODE_EMPTY_ONLY && batchMode != BATCH_MODE_ENABLED) {
 			return null;
 		}
@@ -375,7 +270,7 @@ public class AuthFormHandler extends UserDialog
 		// do a quick pass through all prompts to see if we can fill in the
 		// answers without bugging the user
 		for (LibOpenConnect.FormOpt opt : mForm.opts) {
-			if ((opt.flags & LibOpenConnect.OC_FORM_OPT_IGNORE) != 0) {
+			if (isIgnored(opt)) {
 				continue;
 			}
 			switch (opt.type) {
@@ -397,24 +292,12 @@ public class AuthFormHandler extends UserDialog
 		return LibOpenConnect.OC_FORM_RESULT_OK;
 	}
 
-	public void onStart(Context context) {
-		final AuthFormHandler h = this;
-
-		super.onStart(context);
-		mContext = context;
-		isOK = false;
-
-		float scale = mContext.getResources().getDisplayMetrics().density;
-		LinearLayout v = new LinearLayout(mContext);
-		v.setOrientation(LinearLayout.VERTICAL);
-		v.setPadding((int)(14*scale), (int)(2*scale), (int)(10*scale), (int)(2*scale));
-
+	/* Fills opt.userData with what each input starts out as. */
+	private boolean prepare() {
 		boolean hasPassword = false, hasUserOptions = false;
-		String defval;
 
-		mFirstText = mFirstEmptyText = null;
 		for (LibOpenConnect.FormOpt opt : mForm.opts) {
-			if ((opt.flags & LibOpenConnect.OC_FORM_OPT_IGNORE) != 0) {
+			if (isIgnored(opt)) {
 				continue;
 			}
 			switch (opt.type) {
@@ -422,7 +305,11 @@ public class AuthFormHandler extends UserDialog
 				hasPassword = true;
 				/* falls through */
 			case LibOpenConnect.OC_FORM_OPT_TEXT:
-				defval = noSave ? "" : getStringPref(formPfx + getOptDigest(opt));
+				hasUserOptions = true;
+				if (opt.userData != null) {
+					break;
+				}
+				String defval = noSave ? "" : getStringPref(formPfx + getOptDigest(opt));
 				if (defval.equals("")) {
 					if (opt.value != null && !opt.value.equals("")) {
 						defval = opt.value;
@@ -431,36 +318,115 @@ public class AuthFormHandler extends UserDialog
 						mAllFilled = false;
 					}
 				}
-				v.addView(newTextBlank(opt, defval));
-				hasUserOptions = true;
+				opt.userData = defval;
 				break;
 			case LibOpenConnect.OC_FORM_OPT_SELECT:
 				if (opt.choices.size() == 0) {
 					break;
 				}
-
-				int selection = 0;
-				if (opt == mForm.authgroupOpt) {
-					selection = mForm.authgroupSelection;
-				} else {
-					// do any servers actually use non-authgroup downdowns?
-					defval = noSave ? "" : getStringPref(formPfx + getOptDigest(opt));
-					for (int i = 0; i < opt.choices.size(); i++) {
-						if (opt.choices.get(i).name.equals(defval)) {
-							selection = i;
-						}
-					}
-				}
-				v.addView(newDropdown(opt, selection));
 				hasUserOptions = true;
+				if (opt.userData == null) {
+					opt.userData = choiceName(opt, initialSelection(opt));
+				}
 				break;
 			}
 		}
-		if (hasPassword && !noSave) {
-			boolean savePass = !getStringPref(formPfx + "savePass").equals("false");
-			savePassword = newSavePasswordView(savePass);
-			v.addView(savePassword);
+		if (TwoStepLogin.asksOnlyForUsername(mForm)) {
+			if (mHeld == null) {
+				mHeld = "";
+				if (!noSave) {
+					String key = getStringPref(PASSWORD_KEY_PREF);
+					String prefix = getStringPref(PASSWORD_KEY_PREF + "_save");
+					if (key.equals("")) {
+						key = TwoStepLogin.savedPasswordKey(mPrefs.getAll());
+						if (key != null) {
+							prefix = key.substring(0, key.lastIndexOf('-') + 1);
+						}
+					}
+					if (key != null) {
+						mHeld = getStringPref(key);
+					}
+					mSavePassword = savePasswordPref(prefix);
+				}
+			}
+		} else if (hasPassword && !noSave && mSavePassword == null) {
+			mSavePassword = savePasswordPref(formPfx);
 		}
+		return hasUserOptions;
+	}
+
+	private int initialSelection(LibOpenConnect.FormOpt opt) {
+		if (opt == mForm.authgroupOpt) {
+			return mForm.authgroupSelection;
+		}
+		// do any servers actually use non-authgroup downdowns?
+		String defval = noSave ? "" : getStringPref(formPfx + getOptDigest(opt));
+		for (int i = 0; i < opt.choices.size(); i++) {
+			if (opt.choices.get(i).name.equals(defval)) {
+				return i;
+			}
+		}
+		return 0;
+	}
+
+	private static String choiceName(LibOpenConnect.FormOpt opt, int index) {
+		String name = opt.choices.get(index).name;
+		return name != null ? name : "";
+	}
+
+	private Prompt.Login model() {
+		List<LoginField> fields = new ArrayList<LoginField>();
+		List<LoginSelect> selects = new ArrayList<LoginSelect>();
+
+		for (int i = 0; i < mForm.opts.size(); i++) {
+			LibOpenConnect.FormOpt opt = mForm.opts.get(i);
+			if (isIgnored(opt)) {
+				continue;
+			}
+			if (opt.type == LibOpenConnect.OC_FORM_OPT_TEXT ||
+					opt.type == LibOpenConnect.OC_FORM_OPT_PASSWORD) {
+				fields.add(new LoginField(String.valueOf(i), clean(opt.label), (String)opt.userData,
+						opt.type == LibOpenConnect.OC_FORM_OPT_PASSWORD,
+						(opt.flags & LibOpenConnect.OC_FORM_OPT_NUMERIC) != 0, clean(opt.name)));
+			} else if (opt.type == LibOpenConnect.OC_FORM_OPT_SELECT && opt.choices.size() > 0) {
+				List<String> labels = new ArrayList<String>();
+				int selected = 0;
+				for (int c = 0; c < opt.choices.size(); c++) {
+					labels.add(opt.choices.get(c).label);
+					if (choiceName(opt, c).equals(opt.userData)) {
+						selected = c;
+					}
+				}
+				selects.add(new LoginSelect(String.valueOf(i), clean(opt.label), labels, selected));
+			}
+		}
+		if (mHeld != null) {
+			fields.add(new LoginField(HELD_FIELD, "", mHeld, true, false, "password"));
+		}
+		return new Prompt.Login(getStringPref("profile_name"), fields, selects, mSavePassword,
+				trimmed(mForm.banner),
+				/* the message asking for the username alone would be wrong here */
+				mHeld != null ? null : trimmed(mForm.message), trimmed(mForm.error), this);
+	}
+
+	/* "Username:" reads better as a field label without the colon */
+	private static String clean(String s) {
+		if (s == null) {
+			return "";
+		}
+		s = s.trim();
+		return s.endsWith(":") ? s.substring(0, s.length() - 1) : s;
+	}
+
+	private static String trimmed(String s) {
+		return s == null || s.trim().isEmpty() ? null : s.trim();
+	}
+
+	@Override
+	public void onStart(Context context) {
+		super.onStart(context);
+
+		boolean hasUserOptions = prepare();
 
 		if (batchMode == BATCH_MODE_ABORTED) {
 			finish(LibOpenConnect.OC_FORM_RESULT_CANCELLED);
@@ -474,40 +440,65 @@ public class AuthFormHandler extends UserDialog
 			return;
 		}
 
-		mAlert = new AlertDialog.Builder(mContext)
-				.setView(v)
-				.setTitle(mContext.getString(R.string.login_title, getStringPref("profile_name")))
-				.setPositiveButton(R.string.ok, h)
-				.setNegativeButton(R.string.cancel, h)
-				.create();
-		mAlert.setOnDismissListener(h);
+		Prompts.show(model());
+	}
 
-		if (mForm.message != null) {
-			// Truncate long messages so they don't ruin the dialog
-			String s = mForm.message.trim();
-			if (s.length() > 128) {
-				s = s.substring(0, 128);
-			}
-			if (s.length() > 0) {
-				mAlert.setMessage(s);
-			}
+	@Override
+	public void onStop(Context context) {
+		super.onStop(context);
+		Prompts.clear();
+	}
+
+	@Override
+	public void edit(String id, String value) {
+		if (HELD_FIELD.equals(id)) {
+			mHeld = value;
+		} else {
+			mForm.opts.get(Integer.parseInt(id)).userData = value;
 		}
+		/* so the text is still there if the field is drawn again */
+		Prompts.show(model());
+	}
 
-		mAlert.show();
-
-		TextView focus = mFirstEmptyText != null ? mFirstEmptyText : mFirstText;
-		if (focus != null) {
-			focus.append("");
-			focus.requestFocus();
+	@Override
+	public void choose(String id, int index) {
+		LibOpenConnect.FormOpt opt = mForm.opts.get(Integer.parseInt(id));
+		String name = choiceName(opt, index);
+		if (name.equals(opt.userData)) {
+			return;
+		}
+		opt.userData = name;
+		if (opt == mForm.authgroupOpt) {
+			/* another group may have a different form */
+			opt.value = name;
+			answer(LibOpenConnect.OC_FORM_RESULT_NEWGROUP);
+		} else {
+			Prompts.show(model());
 		}
 	}
 
-	public void onStop(Context context) {
-		super.onStop(context);
-		if (mAlert != null) {
-			saveAndStore();
-			mAlert.dismiss();
-			mAlert = null;
+	@Override
+	public void setSavePassword(boolean save) {
+		mSavePassword = save;
+		Prompts.show(model());
+	}
+
+	@Override
+	public void submit() {
+		saveAndStore();
+		if (mHeld != null && !mHeld.isEmpty()) {
+			mTwoStep.hold(mHeld, mSavePassword != null && mSavePassword);
 		}
+		answer(LibOpenConnect.OC_FORM_RESULT_OK);
+	}
+
+	@Override
+	public void cancel() {
+		answer(LibOpenConnect.OC_FORM_RESULT_CANCELLED);
+	}
+
+	private void answer(int result) {
+		Prompts.clear();
+		finish(result);
 	}
 }
