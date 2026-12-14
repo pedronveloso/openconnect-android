@@ -12,14 +12,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import net.openconnect_vpn.android.AppListActivity
 import net.openconnect_vpn.android.ConnectionEditorActivity
 import net.openconnect_vpn.android.FragActivity
 import net.openconnect_vpn.android.api.GrantPermissionsActivity
 import net.openconnect_vpn.android.data.Profile
 
 @Composable
-fun HomeRoute(viewModel: HomeViewModel, modifier: Modifier = Modifier) {
+fun HomeRoute(
+    viewModel: HomeViewModel,
+    onOpenApps: (uuid: String, live: Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -36,7 +39,7 @@ fun HomeRoute(viewModel: HomeViewModel, modifier: Modifier = Modifier) {
     val vpn = viewModel.vpn
     val profiles = viewModel.profiles
     val latest = viewModel.state
-    val actions = remember(vpn, profiles, latest, context) {
+    val actions = remember(vpn, profiles, latest, context, onOpenApps) {
         object : HomeActions {
             override fun connect(uuid: String) {
                 if (latest.value.busy) {
@@ -57,12 +60,7 @@ fun HomeRoute(viewModel: HomeViewModel, modifier: Modifier = Modifier) {
 
             override fun openApps() {
                 val current = latest.value
-                context.startActivity(
-                    Intent(context, AppListActivity::class.java)
-                        .putExtra(AppListActivity.EXTRA_PROFILE_UUID, current.currentUuid)
-                        .putExtra(AppListActivity.EXTRA_LIVE, current.connected),
-                )
-                // the list is read again when this screen comes back
+                current.currentUuid?.let { onOpenApps(it, current.connected) }
             }
 
             override fun openLog() = context.openFragment("LogFragment")

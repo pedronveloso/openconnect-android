@@ -25,8 +25,9 @@ Under `app/src/main/java/net/openconnect_vpn/android/`:
   per-app filter.
 - `ui/`: Compose screens (`XScreen` is stateless with previews, `XRoute` wires
   it up); `data/`: what they read from the service and the profiles.
-- `AppListActivity.java`: the app picker, used by the profile editor and by the
-  Split tunnel screen.
+- `ui/apps/`: the split tunnel screen. `ui/AppNavigation.kt` holds the screens of
+  `MainActivity`; `AppListActivity.kt` only hosts the split tunnel screen for the
+  profile editor. Chinese apps are recognised by the list in `data/ChineseApps.kt`.
 - `SystemBarInsets.java`: edge-to-edge padding. Call it from each new activity.
 
 ## Build

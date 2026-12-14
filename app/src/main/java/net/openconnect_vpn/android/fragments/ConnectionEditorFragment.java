@@ -93,26 +93,21 @@ public class ConnectionEditorFragment extends PreferenceFragment
         syncAppListPref(sp);
     }
 
-    /* Update the "Selected apps" preference: enabled only when per-app VPN is on,
-     * with a summary showing how many apps are currently selected. */
+    /* The split tunnel entry says what the screen it opens is set to */
     private void syncAppListPref(SharedPreferences sp) {
         Preference pref = findPreference("per_app_list");
         if (pref == null) {
             return;
         }
         String mode = sp.getString("per_app_mode", "all");
-        pref.setEnabled(!mode.equals("all"));
-
-        Set<String> apps = sp.getStringSet("per_app_list", new HashSet<String>());
-        if (apps.isEmpty()) {
-            /* warn loudly in "include" mode: an empty set routes no traffic at all */
-            if (mode.equals("include")) {
-                pref.setSummary(getString(R.string.per_app_include_warning));
-            } else {
-                pref.setSummary(getString(R.string.per_app_none_selected));
-            }
+        int count = sp.getStringSet("per_app_list", new HashSet<String>()).size();
+        if (mode.equals("include")) {
+            pref.setSummary(count == 0 ? getString(R.string.per_app_include_warning)
+                    : getResources().getQuantityString(R.plurals.apps_summary_only, count, count));
+        } else if (mode.equals("exclude") && count > 0) {
+            pref.setSummary(getResources().getQuantityString(R.plurals.apps_summary_direct, count, count));
         } else {
-            pref.setSummary(getString(R.string.per_app_count, apps.size()));
+            pref.setSummary(getString(R.string.apps_summary_all));
         }
     }
 
@@ -121,6 +116,7 @@ public class ConnectionEditorFragment extends PreferenceFragment
         super.onResume();
         getPreferenceScreen().getSharedPreferences()
                 .registerOnSharedPreferenceChangeListener(this);
+        syncAppListPref(getPreferenceScreen().getSharedPreferences());
     }
 
     @Override
@@ -197,11 +193,6 @@ public class ConnectionEditorFragment extends PreferenceFragment
             if (pref != null) {
                 pref.setEnabled(!value.equals("auto"));
             }
-        }
-
-        /* enable/disable the app picker when the per-app VPN mode changes */
-        if (key.equals("per_app_mode")) {
-            syncAppListPref(sp);
         }
 
         if (key.equals("profile_name")) {

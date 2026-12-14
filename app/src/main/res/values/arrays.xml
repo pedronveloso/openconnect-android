@@ -69,16 +69,6 @@
         <item>on_uplink_dns</item>
     </string-array>
 
-    <string-array name="per_app_mode_entries">
-        <item>All apps use the VPN</item>
-        <item>Only selected apps use the VPN</item>
-        <item>Selected apps bypass the VPN</item>
-    </string-array>
-    <string-array name="per_app_mode_values" translatable="false">
-        <item>all</item>
-        <item>include</item>
-        <item>exclude</item>
-    </string-array>
 
     <string-array name="log_timestamp_entries" translatable="false">
         <item>@string/timestamp_short</item>

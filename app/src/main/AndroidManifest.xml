@@ -26,7 +26,8 @@
         <activity
             android:name=".ConnectionEditorActivity" />
         <activity
-            android:name=".AppListActivity" />
+            android:name=".AppListActivity"
+            android:theme="@style/AppTheme.Compose" />
         <activity
             android:name=".FragActivity" />
         <activity

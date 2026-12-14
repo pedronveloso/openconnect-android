@@ -70,21 +70,13 @@
     <string name="split_tunnel_mode">Split tunnel mode</string>
     <string name="split_tunnel_networks">Split tunnel networks</string>
     <string name="split_tunnel_networks_message">Enter a comma-separated list of subnets to route over the VPN link.  Example:\n\n192.168.22.0/24, 10.15.0.0/16</string>
-    <string name="per_app_mode">Per-app VPN</string>
-    <string name="per_app_list">Selected apps</string>
-    <string name="per_app_list_pick">Choose apps</string>
-    <string name="per_app_none_selected">No apps selected</string>
-    <string name="per_app_count">%d app(s) selected</string>
     <string name="per_app_search_hint">Search apps</string>
-    <string name="per_app_show_selected">Show selected only</string>
-    <string name="per_app_show_system">Show system apps</string>
     <string name="status_notification_channel">Connection status</string>
     <string name="status_notification_title">Show connection notification</string>
     <string name="status_notification_summary">Uptime and data totals while connected</string>
     <string name="status_notification_blocked">Notifications are blocked for this app</string>
     <string name="status_notification_totals">↓ %1$s  ·  ↑ %2$s</string>
     <string name="split_tunnel_button">Split tunnel</string>
-    <string name="per_app_live_include_title">Apps using the VPN</string>
     <string name="per_app_apply">Apply and reconnect</string>
     <string name="per_app_route_direct">Direct</string>
     <string name="per_app_route_vpn">VPN</string>
@@ -151,4 +143,44 @@
     <string name="copy_fingerprint">Copy fingerprint</string>
     <string name="cert_do_not_connect">Don\'t connect</string>
     <string name="cert_warning_body">The certificate from \"%1$s\" could not be verified (%2$s). Someone may be able to read or change your traffic. Only continue if you know this fingerprint:</string>
+    <string name="back">Back</string>
+    <string name="apps_mode_all">All apps use the VPN</string>
+    <string name="apps_mode_all_text">Nothing goes around it.</string>
+    <string name="apps_mode_exclude">Selected apps go direct</string>
+    <string name="apps_mode_exclude_text">Everything else uses the VPN.</string>
+    <string name="apps_mode_include">Only selected apps use the VPN</string>
+    <string name="apps_mode_include_text">Everything else goes direct.</string>
+    <string name="apps_add_chinese">Add Chinese apps</string>
+    <string name="apps_system_chip">System apps</string>
+    <string name="apps_selected_header">Selected (%d)</string>
+    <string name="apps_other_header">Other apps</string>
+    <string name="apps_no_match">No apps match.</string>
+    <string name="apps_import">Import…</string>
+    <string name="apps_export">Export…</string>
+    <string name="apps_clear">Clear selection</string>
+    <string name="apps_review_chinese">Chinese apps found</string>
+    <string name="apps_review_import">Apps in the file</string>
+    <string name="apps_review_count">%1$d of %2$d ticked</string>
+    <string name="apps_replace">Replace</string>
+    <string name="apps_add">Add %d</string>
+    <string name="apps_global">Global app</string>
+    <string name="apps_system">System</string>
+    <string name="apps_no_chinese">No Chinese apps left to add.</string>
+    <string name="apps_import_nothing">No package names found in that file.</string>
+    <string name="apps_import_none_installed">None of those apps are installed.</string>
+    <string name="apps_exported">App list saved.</string>
+    <string name="apps_export_failed">Could not save the file.</string>
+    <string name="apps_summary_all">All apps use the VPN</string>
+    <plurals name="apps_not_installed">
+        <item quantity="one">%d is not installed and will be skipped.</item>
+        <item quantity="other">%d are not installed and will be skipped.</item>
+    </plurals>
+    <plurals name="apps_summary_direct">
+        <item quantity="one">%d app goes direct</item>
+        <item quantity="other">%d apps go direct</item>
+    </plurals>
+    <plurals name="apps_summary_only">
+        <item quantity="one">Only %d app uses the VPN</item>
+        <item quantity="other">Only %d apps use the VPN</item>
+    </plurals>
 </resources>
