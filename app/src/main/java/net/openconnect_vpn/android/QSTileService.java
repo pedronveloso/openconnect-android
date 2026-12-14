@@ -11,6 +11,10 @@
 
 package net.openconnect_vpn.android;
 
+import android.os.Build;
+import android.content.Intent;
+import android.app.PendingIntent;
+import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
@@ -105,7 +109,20 @@ public class QSTileService extends TileService {
         if (mConnectionState == OpenConnectManagementThread.STATE_CONNECTED) {
             mConn.service.stopVPN();
         } else if (mConnectionState == OpenConnectManagementThread.STATE_DISCONNECTED) {
-            mConn.service.startReconnectActivity(this);
+            reconnect();
+        }
+    }
+
+    /* A tile may only open an activity this way, which also closes the shade. */
+    @SuppressLint("StartActivityAndCollapseDeprecated")
+    private void reconnect() {
+        Intent intent = mConn.service.getReconnectIntent(this)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startActivityAndCollapse(PendingIntent.getActivity(this, 0, intent,
+                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        } else {
+            startActivityAndCollapse(intent);
         }
     }
 }

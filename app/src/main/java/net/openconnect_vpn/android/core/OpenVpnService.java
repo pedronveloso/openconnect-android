@@ -628,9 +628,14 @@ public class OpenVpnService extends VpnService {
 	}
 
 	public void startReconnectActivity(Context context) {
+		context.startActivity(getReconnectIntent(context));
+	}
+
+	/* starts a connection with the last used profile */
+	public Intent getReconnectIntent(Context context) {
 		Intent intent = new Intent(context, GrantPermissionsActivity.class);
 		intent.putExtra(getPackageName() + GrantPermissionsActivity.EXTRA_UUID, mUUID);
-		context.startActivity(intent);
+		return intent;
 	}
 
 	public void stopVPN() {
