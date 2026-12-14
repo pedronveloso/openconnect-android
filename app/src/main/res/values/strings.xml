@@ -117,7 +117,6 @@
     <string name="status_connecting">Connecting…</string>
     <string name="status_connected">Connected</string>
     <string name="status_profile_step">%1$s · %2$s</string>
-    <string name="status_server_address">%1$s · %2$s</string>
     <string name="downloaded">Downloaded</string>
     <string name="uploaded">Uploaded</string>
 
@@ -144,4 +143,7 @@
         <item quantity="one">Only %d app uses the VPN</item>
         <item quantity="other">Only %d apps use the VPN</item>
     </plurals>
+    <string name="server_label">Server</string>
+    <string name="vpn_ip_label">Your VPN IP</string>
+    <string name="uptime_label">Connected for</string>
 </resources>

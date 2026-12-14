@@ -1,18 +1,17 @@
 package net.openconnect_vpn.android.ui.home
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -24,7 +23,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -72,18 +73,14 @@ fun StatusCard(
 }
 
 @Composable
-private fun Headline(text: String, dot: Color, supportingText: String?) {
+private fun Headline(text: String, @DrawableRes icon: Int, tint: Color, supportingText: String?) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(12.dp)
-                    .background(dot, CircleShape),
-            )
-            Text(text, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 12.dp))
+            Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(28.dp))
+            Text(text, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 8.dp))
         }
         if (supportingText != null) {
             Text(supportingText, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
@@ -91,11 +88,33 @@ private fun Headline(text: String, dot: Color, supportingText: String?) {
     }
 }
 
+/** An icon, what the value is, and the value. */
+@Composable
+private fun InfoRow(@DrawableRes icon: Int, label: String, value: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
+        Text(label, style = MaterialTheme.typography.labelMedium)
+        Text(
+            value,
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
 @Composable
 private fun ColumnScope.Disconnected(state: ConnectionUiState.Disconnected, onConnect: () -> Unit) {
     Headline(
         text = stringResource(R.string.status_disconnected),
-        dot = MaterialTheme.colorScheme.outline,
+        icon = R.drawable.ic_shield,
+        tint = MaterialTheme.colorScheme.outline,
         supportingText = state.profileName ?: stringResource(R.string.status_no_profile),
     )
     Button(onClick = onConnect, enabled = state.profileName != null, modifier = Modifier.fillMaxWidth()) {
@@ -107,7 +126,8 @@ private fun ColumnScope.Disconnected(state: ConnectionUiState.Disconnected, onCo
 private fun ColumnScope.Connecting(state: ConnectionUiState.Connecting, onCancel: () -> Unit) {
     Headline(
         text = stringResource(R.string.status_connecting),
-        dot = MaterialTheme.colorScheme.primary,
+        icon = R.drawable.ic_sync,
+        tint = MaterialTheme.colorScheme.primary,
         supportingText = stringResource(R.string.status_profile_step, state.profileName, state.step),
     )
     LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -125,19 +145,39 @@ private fun ColumnScope.Connecting(state: ConnectionUiState.Connecting, onCancel
 private fun ColumnScope.Connected(state: ConnectionUiState.Connected, onDisconnect: () -> Unit) {
     Headline(
         text = stringResource(R.string.status_connected),
-        dot = AppTheme.statusColors.connected,
+        icon = R.drawable.ic_check_circle,
+        tint = AppTheme.statusColors.connected,
         supportingText = state.profileName,
     )
-    Text(state.uptime, style = MaterialTheme.typography.displaySmall)
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Traffic(stringResource(R.string.downloaded), state.downloaded, state.downloadRate, Modifier.weight(1f))
-        Traffic(stringResource(R.string.uploaded), state.uploaded, state.uploadRate, Modifier.weight(1f))
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(R.drawable.ic_schedule), stringResource(R.string.uptime_label), Modifier.size(24.dp))
+        Text(state.uptime, style = MaterialTheme.typography.displaySmall)
     }
-    Text(
-        stringResource(R.string.status_server_address, state.server, state.address),
-        style = MaterialTheme.typography.bodySmall,
-        textAlign = TextAlign.Center,
-    )
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Traffic(
+            R.drawable.ic_arrow_downward,
+            stringResource(R.string.downloaded),
+            state.downloaded,
+            state.downloadRate,
+            Modifier.weight(1f),
+        )
+        Traffic(
+            R.drawable.ic_arrow_upward,
+            stringResource(R.string.uploaded),
+            state.uploaded,
+            state.uploadRate,
+            Modifier.weight(1f),
+        )
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        InfoRow(R.drawable.ic_dns, stringResource(R.string.server_label), state.server)
+        if (state.address.isNotEmpty()) {
+            InfoRow(R.drawable.ic_lan, stringResource(R.string.vpn_ip_label), state.address)
+        }
+    }
     Button(
         onClick = onDisconnect,
         colors = ButtonDefaults.buttonColors(
@@ -151,9 +191,18 @@ private fun ColumnScope.Connected(state: ConnectionUiState.Connected, onDisconne
 }
 
 @Composable
-private fun Traffic(label: String, total: String, rate: String, modifier: Modifier = Modifier) {
+private fun Traffic(
+    @DrawableRes icon: Int,
+    label: String,
+    total: String,
+    rate: String,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, style = MaterialTheme.typography.labelMedium)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(16.dp))
+            Text(label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 4.dp))
+        }
         Text(total, style = MaterialTheme.typography.titleMedium)
         Text(rate, style = MaterialTheme.typography.bodySmall)
     }
@@ -163,7 +212,8 @@ private fun Traffic(label: String, total: String, rate: String, modifier: Modifi
 private fun ColumnScope.Failed(state: ConnectionUiState.Failed, onRetry: () -> Unit, onViewLog: () -> Unit) {
     Headline(
         text = stringResource(R.string.error_connection_failed),
-        dot = MaterialTheme.colorScheme.error,
+        icon = R.drawable.ic_error,
+        tint = MaterialTheme.colorScheme.error,
         supportingText = stringResource(R.string.status_profile_step, state.profileName, state.reason),
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

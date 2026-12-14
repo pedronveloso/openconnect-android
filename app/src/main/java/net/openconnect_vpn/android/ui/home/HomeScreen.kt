@@ -182,6 +182,7 @@ private fun HomeTopBar(actions: HomeActions, onAdd: () -> Unit, modifier: Modifi
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.generalsettings)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_settings), contentDescription = null) },
                     onClick = {
                         menu = false
                         actions.openSettings()
@@ -189,6 +190,7 @@ private fun HomeTopBar(actions: HomeActions, onAdd: () -> Unit, modifier: Modifi
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.about_openconnect)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_info), contentDescription = null) },
                     onClick = {
                         menu = false
                         actions.openAbout()

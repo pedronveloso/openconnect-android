@@ -59,6 +59,7 @@ fun ProfileRow(
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.edit)) },
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_edit), contentDescription = null) },
                         onClick = {
                             menu = false
                             onEdit()
@@ -66,6 +67,7 @@ fun ProfileRow(
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.delete)) },
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_delete), contentDescription = null) },
                         enabled = canDelete,
                         onClick = {
                             menu = false
