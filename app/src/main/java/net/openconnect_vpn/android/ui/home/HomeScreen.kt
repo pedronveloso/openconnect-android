@@ -239,6 +239,8 @@ private class HomeStates : PreviewParameterProvider<HomeUiState> {
             connected = true,
             busy = true,
         ),
+        HomeUiState(ConnectionUiState.Connecting("Work", "Authenticating"), previewProfiles, "1", busy = true),
+        HomeUiState(ConnectionUiState.Failed("Work", "Error connecting to host."), previewProfiles, "1"),
     )
 }
 
