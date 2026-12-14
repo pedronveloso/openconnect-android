@@ -173,7 +173,9 @@ public class ProfileManager {
 
 		String uuid = UUID.randomUUID().toString();
 		SharedPreferences p = mContext.getSharedPreferences(getPrefsName(uuid), Activity.MODE_PRIVATE);
-		p.edit().putString("server_address", hostname).apply();
+		/* commit, not apply: init() finds profiles by listing the preference files,
+		 * so this one has to exist before anything reads the list again */
+		p.edit().putString("server_address", hostname).commit();
 
 		VpnProfile profile = new VpnProfile(p, uuid, profName);
 		mProfiles.put(uuid, profile);
