@@ -29,37 +29,4 @@
             file="src/main/res/drawable-xxhdpi"/>
     </issue>
 
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="   ver.setText(&quot;OpenConnect for Android v&quot; + packageinfo.versionName);"
-        errorLine2="               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/net/openconnect_vpn/android/fragments/AboutFragment.java"
-            line="55"
-            column="16"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="String literal in `setText` can not be translated. Use Android resources instead."
-        errorLine1="   ver.setText(&quot;OpenConnect for Android v&quot; + packageinfo.versionName);"
-        errorLine2="               ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/net/openconnect_vpn/android/fragments/AboutFragment.java"
-            line="55"
-            column="16"/>
-    </issue>
-
-    <issue
-        id="SetTextI18n"
-        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
-        errorLine1="      mSpeedView.setText(states[state] + byteCountSummary);"
-        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/net/openconnect_vpn/android/fragments/LogFragment.java"
-            line="128"
-            column="26"/>
-    </issue>
-
 </issues>

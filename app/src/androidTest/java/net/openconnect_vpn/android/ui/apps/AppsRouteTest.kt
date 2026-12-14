@@ -1,28 +1,26 @@
-package net.openconnect_vpn.android
+package net.openconnect_vpn.android.ui.apps
 
 import android.content.Context
-import android.content.Intent
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import net.openconnect_vpn.android.core.ProfileManager
-import net.openconnect_vpn.android.ui.apps.APP_ROW_TAG
+import net.openconnect_vpn.android.ui.theme.AppTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
-/** The split tunnel screen as the profile editor opens it. */
+/** The split tunnel screen against a real profile. */
 @OptIn(ExperimentalTestApi::class)
-class AppListActivityTest {
+class AppsRouteTest {
     @get:Rule
-    val compose = createEmptyComposeRule()
+    val compose = createComposeRule()
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val profile = ProfileManager.create("apps.example.com")
@@ -36,13 +34,10 @@ class AppListActivityTest {
     }
 
     private fun open(then: () -> Unit) {
-        val intent = Intent(context, AppListActivity::class.java)
-            .putExtra(AppListActivity.EXTRA_PROFILE_UUID, profile.uuidString)
-        ActivityScenario.launch<AppListActivity>(intent).use {
-            compose.waitUntilAtLeastOneExists(hasTestTag(APP_ROW_TAG), 10_000)
-            then()
-            compose.waitForIdle()
-        }
+        compose.setContent { AppTheme { AppsRoute(profile.uuidString, live = false, onClose = {}) } }
+        compose.waitUntilAtLeastOneExists(hasTestTag(APP_ROW_TAG), 10_000)
+        then()
+        compose.waitForIdle()
     }
 
     @Test

@@ -28,7 +28,9 @@ class ProfileRepository {
     }
 
     fun create(server: String): Profile {
-        val created = ProfileManager.create(server).toProfile()
+        val profile = ProfileManager.create(server)
+        ProfileSettings.applyDefaults(profile.mPrefs)
+        val created = profile.toProfile()
         refresh()
         return created
     }

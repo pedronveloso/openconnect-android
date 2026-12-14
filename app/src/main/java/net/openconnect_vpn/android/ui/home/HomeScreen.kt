@@ -143,7 +143,7 @@ fun HomeScreen(state: HomeUiState, actions: HomeActions, modifier: Modifier = Mo
         CertificateDialog(state.prompt)
     }
     if (adding) {
-        AddProfileDialog(
+        AddProfileSheet(
             onAdd = {
                 adding = false
                 actions.addProfile(it)

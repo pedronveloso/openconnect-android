@@ -6,12 +6,9 @@
     <string name="cancel">Cancel</string>
     <string name="about_openconnect">About OpenConnect</string>
     <string name="log">Log</string>
-    <string name="add_profile_hostname_prompt">Enter the hostname, IP address, or URL:</string>
     <string name="disconnect">Disconnect</string>
     <string name="reconnect_to">Reconnect to %1$s</string>
     <string name="clear_log">Clear log</string>
-    <string name="remove_vpn">Remove VPN</string>
-    <string name="remove_vpn_query">Remove the VPN Profile \'%s\'?</string>
     <string name="clear">Clear</string>
     <string name="use_dtls">Use DTLS</string>
     <string name="use_dtls_summary">Connect over UDP</string>
@@ -20,7 +17,6 @@
     <string name="sni_hint">Enter value that should always be sent as TLS client SNI:</string>
 
     <string name="generalsettings">Settings</string>
-    <string name="edit_profile_title">Editing \"%s\"</string>
     <string name="netchange_summary">Turning this option on will force a reconnect if the network state is changed (e.g. WiFi to/from mobile)</string>
     <string name="netchange">Reconnect on network change</string>
     <string name="advanced">Advanced</string>
@@ -39,23 +35,16 @@
     <string name="screenoff_title">Pause when asleep</string>
     <string name="save_password">Save password</string>
     <string name="cannotparsecert">Cannot display certificate information</string>
-    <string name="vpnbehaviour">VPN behavior</string>
     <!-- OpenConnect preference strings -->
-    <string name="server">Server</string>
     <string name="profile_name">Profile name</string>
     <string name="server_address">Server address</string>
     <string name="ca_certificate">CA certificate</string>
-    <string name="authentication">Authentication</string>
     <string name="user_certificate">User certificate</string>
     <string name="private_key">Private key</string>
-    <string name="stored">[STORED]</string>
+    <string name="stored">Stored</string>
     <string name="software_token">Software token</string>
     <string name="token_string">Token string</string>
     <string name="enter_token_string">Enter token string:</string>
-    <string name="clear_saved_passwords">Clear saved passwords</string>
-    <string name="clear_saved_passwords_confirm">Are you sure you want to erase all stored credentials?</string>
-    <string name="yes">Yes</string>
-    <string name="no">No</string>
     <string name="batch_mode">Batch mode</string>
     <string name="reported_os">Reported OS</string>
     <string name="reported_user_agent_override">Override reported User-Agent</string>
@@ -63,8 +52,6 @@
     <string name="reported_user_agent">Reported User-Agent</string>
     <string name="reported_user_agent_summary">Some Cisco servers accept \"Cisco AnyConnect VPN Agent\"; some Juniper servers accept \"ncsvc\".</string>
     <string name="custom_csd_wrapper">Custom CSD wrapper</string>
-    <string name="split_tunnel_mode">Split tunnel mode</string>
-    <string name="split_tunnel_networks">Split tunnel networks</string>
     <string name="split_tunnel_networks_message">Enter a comma-separated list of subnets to route over the VPN link.  Example:\n\n192.168.22.0/24, 10.15.0.0/16</string>
     <string name="per_app_search_hint">Search apps</string>
     <string name="status_notification_channel">Connection status</string>
@@ -190,4 +177,28 @@
     <string name="log_copy_all">Copy all</string>
     <string name="log_share">Share…</string>
     <string name="log_error">Error</string>
+    <string name="save">Save</string>
+    <string name="not_set">Not set</string>
+    <string name="file_imported">Imported</string>
+    <string name="file_import_failed">Could not import that file.</string>
+    <string name="remove_file">Remove %1$s</string>
+    <string name="section_connection">Connection</string>
+    <string name="section_sign_in">Sign-in</string>
+    <string name="section_routing">Routing</string>
+    <string name="routes">Routes</string>
+    <string name="route_networks">Route networks</string>
+    <string name="forget">Forget</string>
+    <string name="forget_saved">Forget saved logins and certificates</string>
+    <string name="forget_saved_confirm">Saved usernames, passwords and accepted certificates are removed from this profile.</string>
+    <string name="forgot_saved">Saved logins and certificates removed.</string>
+    <string name="add_profile_hint">Hostname, IP address or URL</string>
+    <string name="about_title">About</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_created_by">Created by Pedro Veloso</string>
+    <string name="about_based_on">Based on</string>
+    <string name="about_license">Free software under the GNU GPL, version 2 or later, with no warranty.</string>
+    <string name="about_disclosures">Other disclosures</string>
+    <string name="about_contributors">Contributors</string>
+    <string name="about_libraries">Libraries and sources</string>
+    <string name="about_warranty">This is free software with ABSOLUTELY NO WARRANTY. For details see the COPYING file in the source distribution.</string>
 </resources>

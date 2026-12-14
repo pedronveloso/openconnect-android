@@ -13,8 +13,8 @@ owner's phone only.
 
 ## Layout
 
-- `app/`: the Android app. The service and core are Java. The UI is moving from
-  XML views to Jetpack Compose in Kotlin; write new UI in Compose only.
+- `app/`: the Android app. The service and core are Java; the UI is Jetpack
+  Compose in Kotlin. There are no XML layouts or preference screens.
 - `external/`: the native build (OpenConnect and stoken are submodules).
 - `misc/`: the Docker build for the native libraries.
 
@@ -25,10 +25,14 @@ Under `app/src/main/java/net/openconnect_vpn/android/`:
   per-app filter.
 - `ui/`: Compose screens (`XScreen` is stateless with previews, `XRoute` wires
   it up); `data/`: what they read from the service and the profiles.
-- `ui/apps/`: the split tunnel screen. `ui/AppNavigation.kt` holds the screens of
-  `MainActivity`; `AppListActivity.kt` only hosts the split tunnel screen for the
-  profile editor. Chinese apps are recognised by the list in `data/ChineseApps.kt`.
-- `SystemBarInsets.java`: edge-to-edge padding. Call it from each new activity.
+- `ui/AppNavigation.kt` holds the screens of `MainActivity`, the only screen
+  activity: home, profile editor, split tunnel, log, settings and about. Chinese
+  apps are recognised by the list in `data/ChineseApps.kt`.
+- `data/ProfileSettings.kt`: the preference keys of a profile and their defaults.
+  A new profile must have them stored, as the connection reads a missing switch
+  as off.
+- `ui/about/Disclosures.kt` credits the libraries; keep it in step with
+  `external/Makefile`.
 
 ## Build
 

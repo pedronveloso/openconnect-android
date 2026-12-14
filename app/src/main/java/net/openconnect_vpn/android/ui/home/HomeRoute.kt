@@ -12,8 +12,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import net.openconnect_vpn.android.ConnectionEditorActivity
-import net.openconnect_vpn.android.FragActivity
 import net.openconnect_vpn.android.api.GrantPermissionsActivity
 import net.openconnect_vpn.android.data.Profile
 
@@ -22,6 +20,9 @@ fun HomeRoute(
     viewModel: HomeViewModel,
     onOpenApps: (uuid: String, live: Boolean) -> Unit,
     onOpenLog: () -> Unit,
+    onEditProfile: (uuid: String) -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -40,7 +41,7 @@ fun HomeRoute(
     val vpn = viewModel.vpn
     val profiles = viewModel.profiles
     val latest = viewModel.state
-    val actions = remember(vpn, profiles, latest, context, onOpenApps, onOpenLog) {
+    val actions = remember(vpn, profiles, latest, context, onOpenApps, onOpenLog, onEditProfile, onOpenSettings, onOpenAbout) {
         object : HomeActions {
             override fun connect(uuid: String) {
                 if (latest.value.busy) {
@@ -53,9 +54,9 @@ fun HomeRoute(
 
             override fun disconnect() = vpn.disconnect()
 
-            override fun addProfile(server: String) = context.edit(profiles.create(server))
+            override fun addProfile(server: String) = onEditProfile(profiles.create(server).uuid)
 
-            override fun editProfile(profile: Profile) = context.edit(profile)
+            override fun editProfile(profile: Profile) = onEditProfile(profile.uuid)
 
             override fun deleteProfile(uuid: String) = profiles.delete(uuid)
 
@@ -66,9 +67,9 @@ fun HomeRoute(
 
             override fun openLog() = onOpenLog()
 
-            override fun openSettings() = context.openFragment("GeneralSettings")
+            override fun openSettings() = onOpenSettings()
 
-            override fun openAbout() = context.openFragment("AboutFragment")
+            override fun openAbout() = onOpenAbout()
         }
     }
     HomeScreen(state, actions, modifier)
@@ -79,16 +80,4 @@ private fun Context.connect(uuid: String) {
         Intent(this, GrantPermissionsActivity::class.java)
             .putExtra(packageName + GrantPermissionsActivity.EXTRA_UUID, uuid),
     )
-}
-
-private fun Context.edit(profile: Profile) {
-    startActivity(
-        Intent(this, ConnectionEditorActivity::class.java)
-            .putExtra("$packageName.profileUUID", profile.uuid)
-            .putExtra("$packageName.profileName", profile.name),
-    )
-}
-
-private fun Context.openFragment(name: String) {
-    startActivity(Intent(this, FragActivity::class.java).putExtra(FragActivity.EXTRA_FRAGMENT_NAME, name))
 }

@@ -24,13 +24,6 @@
         android:name="net.openconnect_vpn.android.Application"
         android:theme="@android:style/Theme.Material">
         <activity
-            android:name=".ConnectionEditorActivity" />
-        <activity
-            android:name=".AppListActivity"
-            android:theme="@style/AppTheme.Compose" />
-        <activity
-            android:name=".FragActivity" />
-        <activity
             android:exported="true"
             android:name=".MainActivity"
             android:theme="@style/AppTheme.Compose"

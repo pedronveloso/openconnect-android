@@ -1,25 +1,37 @@
 package net.openconnect_vpn.android.ui
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import net.openconnect_vpn.android.ui.about.AboutScreen
+import net.openconnect_vpn.android.ui.about.DisclosuresScreen
 import net.openconnect_vpn.android.ui.apps.AppsRoute
 import net.openconnect_vpn.android.ui.home.HomeRoute
 import net.openconnect_vpn.android.ui.home.HomeViewModel
 import net.openconnect_vpn.android.ui.log.LogRoute
+import net.openconnect_vpn.android.ui.profile.ProfileRoute
+import net.openconnect_vpn.android.ui.settings.SettingsRoute
 
 private const val HOME = "home"
 private const val APPS = "apps"
 private const val LOG = "log"
+private const val PROFILE = "profile"
+private const val SETTINGS = "settings"
+private const val ABOUT = "about"
+private const val DISCLOSURES = "disclosures"
 
 /** The screens of the main activity. A destination is a string, so that it can be saved. */
 // the activity owns the home view model, as the VPN service needs it attached to one
@@ -29,6 +41,7 @@ fun AppNavigation(home: HomeViewModel, modifier: Modifier = Modifier) {
     var path by rememberSaveable { mutableStateOf(HOME) }
     val stack = path.split('\n')
     val pop = { path = path.substringBeforeLast('\n') }
+    val open = { destination: String -> path = "$path\n$destination" }
 
     // the login and the certificate warning are part of the home screen
     val state by home.state.collectAsStateWithLifecycle()
@@ -36,6 +49,9 @@ fun AppNavigation(home: HomeViewModel, modifier: Modifier = Modifier) {
     LaunchedEffect(asking) {
         if (asking) path = HOME
     }
+
+    val context = LocalContext.current
+    val links = LocalUriHandler.current
 
     NavDisplay(
         backStack = stack,
@@ -47,21 +63,46 @@ fun AppNavigation(home: HomeViewModel, modifier: Modifier = Modifier) {
         ),
         entryProvider = { key ->
             NavEntry(key) {
-                if (key == HOME) {
-                    // another screen may have changed the profiles
-                    LaunchedEffect(Unit) { home.profiles.refresh() }
-                    HomeRoute(
-                        home,
-                        onOpenApps = { uuid, live -> path = "$HOME\n$APPS/$uuid/$live" },
-                        onOpenLog = { path = "$HOME\n$LOG" },
+                val parts = key.split('/')
+                when (parts.first()) {
+                    HOME -> {
+                        // another screen may have changed the profiles
+                        LaunchedEffect(Unit) { home.profiles.refresh() }
+                        HomeRoute(
+                            home,
+                            onOpenApps = { uuid, live -> open("$APPS/$uuid/$live") },
+                            onOpenLog = { open(LOG) },
+                            onEditProfile = { open("$PROFILE/$it") },
+                            onOpenSettings = { open(SETTINGS) },
+                            onOpenAbout = { open(ABOUT) },
+                        )
+                    }
+
+                    LOG -> LogRoute(onClose = pop)
+
+                    SETTINGS -> SettingsRoute(onClose = pop)
+
+                    ABOUT -> AboutScreen(
+                        version = remember(context) { context.versionName() },
+                        onOpenLink = links::openUri,
+                        onDisclosures = { open(DISCLOSURES) },
+                        onBack = pop,
                     )
-                } else if (key == LOG) {
-                    LogRoute(onClose = pop)
-                } else {
-                    val (_, uuid, live) = key.split('/')
-                    AppsRoute(uuid, live.toBoolean(), onClose = pop)
+
+                    DISCLOSURES -> DisclosuresScreen(onOpenLink = links::openUri, onBack = pop)
+
+                    PROFILE -> {
+                        val uuid = parts[1]
+                        // changes to the list can be applied to this profile's own connection
+                        val live = state.connected && state.currentUuid == uuid
+                        ProfileRoute(uuid, onClose = pop, onOpenApps = { open("$APPS/$uuid/$live") })
+                    }
+
+                    APPS -> AppsRoute(parts[1], parts[2].toBoolean(), onClose = pop)
                 }
             }
         },
     )
 }
+
+private fun Context.versionName(): String = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()

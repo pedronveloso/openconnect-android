@@ -215,17 +215,15 @@ public class ProfileManager {
 		String filename = getCertFilename(profile, key);
 		String toPath = getCertPath() + filename;
 
-		try {
-			InputStream in = mContext.getContentResolver().openInputStream(fromPath);
+		try (InputStream in = mContext.getContentResolver().openInputStream(fromPath)) {
 			File outFile = new File(toPath);
-			FileOutputStream out = new FileOutputStream(outFile);
-			byte buffer[] = new byte[65536];
+			try (FileOutputStream out = new FileOutputStream(outFile)) {
+				byte[] buf = new byte[65536];
+				for (int n; (n = in.read(buf)) >= 0; ) {
+					out.write(buf, 0, n);
+				}
+			}
 
-			int len = in.read(buffer);
-			out.write(buffer, 0, len);
-
-			in.close();
-			out.close();
 			outFile.setExecutable(true);
 
 			return filename;

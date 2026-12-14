@@ -1,5 +1,8 @@
 package net.openconnect_vpn.android.ui.home
 
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -53,5 +56,16 @@ class HomeScreenTest {
         assertEquals(emptyList<String>(), calls)
         compose.onNodeWithText("Switch").performClick()
         assertEquals(listOf("connect b"), calls)
+    }
+
+    @Test
+    fun addingAProfileAsksForTheServerInASheet() {
+        show(HomeUiState())
+        compose.onNodeWithText("Add profile").performClick()
+        compose.onNodeWithText("Add").assertIsNotEnabled()
+        compose.onNode(hasSetTextAction()).performTextInput("vpn.example.net ")
+        compose.onNodeWithText("Add").performClick()
+
+        assertEquals(listOf("add vpn.example.net"), calls)
     }
 }
