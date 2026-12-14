@@ -41,7 +41,7 @@ class HomeUiStateTest {
 
     @Test
     fun anErrorIsShownOnceDisconnected() {
-        val result = state(VpnSnapshot(profileUuid = "b", error = "No route"))
+        val result = state(VpnSnapshot(profileUuid = "b", error = "No route", errorProfileUuid = "b"))
         assertEquals(ConnectionUiState.Failed("Work", "No route"), result.connection)
     }
 
@@ -60,5 +60,11 @@ class HomeUiStateTest {
         assertEquals("512 B", connection.downloaded)
         assertEquals("8 bit/s", connection.uploadRate)
         assertTrue(result.connected)
+    }
+
+    @Test
+    fun aDeletedProfilesErrorIsNotShownOnAnother() {
+        val result = state(VpnSnapshot(profileUuid = "deleted", error = "No route", errorProfileUuid = "deleted"))
+        assertEquals(ConnectionUiState.Disconnected("Lab"), result.connection)
     }
 }

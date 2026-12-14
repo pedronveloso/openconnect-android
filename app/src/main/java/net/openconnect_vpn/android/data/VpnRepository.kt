@@ -54,6 +54,7 @@ class VpnRepository {
             rxRate = connector.deltaStats.rxBytes.coerceAtLeast(0),
             txRate = connector.deltaStats.txBytes.coerceAtLeast(0),
             error = OpenVpnService.lastError,
+            errorProfileUuid = OpenVpnService.lastErrorUuid,
         )
     }
 }

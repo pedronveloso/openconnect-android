@@ -16,6 +16,7 @@ data class VpnSnapshot(
     val rxRate: Long = 0,
     val txRate: Long = 0,
     val error: String? = null,
+    val errorProfileUuid: String? = null,
 ) {
     val isDisconnected: Boolean
         get() = state == OpenConnectManagementThread.STATE_DISCONNECTED

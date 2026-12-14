@@ -36,7 +36,8 @@ fun homeUiState(snapshot: VpnSnapshot, profiles: List<Profile>, stepNames: List<
             address = snapshot.address,
         )
         !snapshot.isDisconnected -> ConnectionUiState.Connecting(name, stepNames.getOrElse(snapshot.state) { "" })
-        snapshot.error != null && current != null -> ConnectionUiState.Failed(name, snapshot.error)
+        snapshot.error != null && current != null && snapshot.errorProfileUuid == current.uuid ->
+            ConnectionUiState.Failed(name, snapshot.error)
         else -> ConnectionUiState.Disconnected(current?.name)
     }
     return HomeUiState(

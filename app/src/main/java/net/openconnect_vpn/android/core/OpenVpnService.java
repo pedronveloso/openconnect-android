@@ -75,6 +75,8 @@ public class OpenVpnService extends VpnService {
 	/* why the last connection attempt failed, or null; static because the service is
 	 * recreated between screens when nothing is connected */
 	public static String lastError;
+	/* the profile that lastError belongs to */
+	public static String lastErrorUuid;
 
 	private DeviceStateReceiver mDeviceStateReceiver;
 	private SharedPreferences mPrefs;
@@ -518,6 +520,7 @@ public class OpenVpnService extends VpnService {
 
 		if (dialog instanceof ErrorDialog) {
 			lastError = ((ErrorDialog) dialog).mMessage;
+			lastErrorUuid = mUUID;
 		}
 		setDialog(null, dialog);
 		wakeUpActivity();
