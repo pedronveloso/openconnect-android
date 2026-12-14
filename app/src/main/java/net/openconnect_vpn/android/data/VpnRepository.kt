@@ -1,6 +1,7 @@
 package net.openconnect_vpn.android.data
 
 import android.app.Activity
+import android.os.SystemClock
 import android.preference.PreferenceManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,10 +22,12 @@ class VpnRepository {
     private var connector: VPNConnector? = null
 
     fun attach(activity: Activity) {
+        val meter = TrafficMeter()
         connector = object : VPNConnector(activity, true) {
             override fun onUpdate(service: OpenVpnService) {
                 service.startActiveDialog(activity)
-                mutableSnapshot.value = read(activity, service, this).withClock(System.currentTimeMillis())
+                mutableSnapshot.value = read(activity, service, meter)
+                    .withClock(System.currentTimeMillis())
             }
         }
     }
@@ -39,7 +42,9 @@ class VpnRepository {
         connector?.service?.stopVPN()
     }
 
-    private fun read(activity: Activity, service: OpenVpnService, connector: VPNConnector): VpnSnapshot {
+    private fun read(activity: Activity, service: OpenVpnService, meter: TrafficMeter): VpnSnapshot {
+        val stats = service.stats
+        val rates = meter.rates(stats, SystemClock.elapsedRealtime())
         val lastUuid = PreferenceManager.getDefaultSharedPreferences(activity)
             .getString("service_mUUID", null)
         val ip = service.ipInfo
@@ -49,10 +54,10 @@ class VpnRepository {
             startTimeMillis = service.startTime?.time ?: 0,
             server = service.serverName.orEmpty(),
             address = ip?.addr ?: ip?.netmask6.orEmpty(),
-            rxBytes = connector.newStats.rxBytes,
-            txBytes = connector.newStats.txBytes,
-            rxRate = connector.deltaStats.rxBytes.coerceAtLeast(0),
-            txRate = connector.deltaStats.txBytes.coerceAtLeast(0),
+            rxBytes = stats.rxBytes,
+            txBytes = stats.txBytes,
+            rxRate = rates.rx,
+            txRate = rates.tx,
             error = OpenVpnService.lastError,
             errorProfileUuid = OpenVpnService.lastErrorUuid,
         )

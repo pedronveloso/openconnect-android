@@ -12,7 +12,7 @@ data class VpnSnapshot(
     val address: String = "",
     val rxBytes: Long = 0,
     val txBytes: Long = 0,
-    /** Bytes in the last second. */
+    /** Bytes per second. */
     val rxRate: Long = 0,
     val txRate: Long = 0,
     val error: String? = null,
