@@ -39,6 +39,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.graphics.drawable.Icon;
 import android.net.ConnectivityManager;
 import android.net.VpnService;
 import android.os.*;
@@ -103,6 +104,7 @@ public class OpenVpnService extends VpnService {
 
 	/* ongoing notification with the uptime and traffic totals of the session */
 	public static final String PREF_STATUS_NOTIFICATION = "status_notification";
+	private static final String ACTION_DISCONNECT = "net.openconnect_vpn.android.DISCONNECT";
 	private static final int STATUS_NOTIFICATION_ID = 2;
 	private static final String STATUS_CHANNEL_ID = "vpn_status";
 	private static final int STATUS_REFRESH_MS = 5000;
@@ -317,6 +319,10 @@ public class OpenVpnService extends VpnService {
 		}
 
 		String action = intent.getAction();
+		if (ACTION_DISCONNECT.equals(action)) {
+			stopVPN();
+			return START_NOT_STICKY;
+		}
 		if (START_SERVICE.equals(action)) {
 			return START_NOT_STICKY;
 		} else if (START_SERVICE_STICKY.equals(action)) {
@@ -476,6 +482,13 @@ public class OpenVpnService extends VpnService {
 						humanReadableByteCount(stats.rxBytes, false),
 						humanReadableByteCount(stats.txBytes, false)))
 				.setContentIntent(getMainActivityIntent())
+				.addAction(new Notification.Action.Builder(
+						Icon.createWithResource(this, R.drawable.ic_close),
+						getString(R.string.disconnect),
+						PendingIntent.getService(this, 0,
+								new Intent(this, OpenVpnService.class).setAction(ACTION_DISCONNECT),
+								PendingIntent.FLAG_IMMUTABLE))
+						.build())
 				.setCategory(Notification.CATEGORY_SERVICE)
 				.setOngoing(true)
 				.setOnlyAlertOnce(true)
