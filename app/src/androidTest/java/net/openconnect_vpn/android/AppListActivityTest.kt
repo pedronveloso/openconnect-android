@@ -1,0 +1,63 @@
+package net.openconnect_vpn.android
+
+import android.content.Context
+import android.content.Intent
+import android.widget.ListView
+import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import net.openconnect_vpn.android.core.ProfileManager
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The picker as Home opens it while disconnected. */
+class AppListActivityTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val profile = ProfileManager.create("apps.example.com")
+    private val prefs = context.getSharedPreferences(
+        ProfileManager.getPrefsName(profile.uuidString), Context.MODE_PRIVATE,
+    )
+
+    @After
+    fun tearDown() {
+        ProfileManager.delete(profile.uuidString)
+    }
+
+    private fun open(tickFirstApp: Boolean) {
+        val intent = Intent(context, AppListActivity::class.java)
+            .putExtra(AppListActivity.EXTRA_PROFILE_UUID, profile.uuidString)
+        ActivityScenario.launch<AppListActivity>(intent).use { scenario ->
+            var loaded = false
+            for (attempt in 1..100) {
+                scenario.onActivity { loaded = it.findViewById<ListView>(R.id.app_list).count > 0 }
+                if (loaded) break
+                Thread.sleep(100)
+            }
+            assertTrue("no apps were listed", loaded)
+            if (tickFirstApp) {
+                scenario.onActivity {
+                    val list = it.findViewById<ListView>(R.id.app_list)
+                    list.performItemClick(null, 0, 0)
+                }
+            }
+            scenario.moveToState(Lifecycle.State.DESTROYED)
+        }
+    }
+
+    @Test
+    fun tickingAnAppOnADefaultProfileSendsItDirect() {
+        open(tickFirstApp = true)
+        assertEquals("exclude", prefs.getString("per_app_mode", "all"))
+        assertEquals(1, prefs.getStringSet("per_app_list", emptySet())!!.size)
+    }
+
+    @Test
+    fun onlyLookingChangesNothing() {
+        prefs.edit().putStringSet("per_app_list", setOf("com.android.chrome")).commit()
+        open(tickFirstApp = false)
+        assertEquals("all", prefs.getString("per_app_mode", "all"))
+        assertEquals(setOf("com.android.chrome"), prefs.getStringSet("per_app_list", null))
+    }
+}

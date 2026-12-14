@@ -88,6 +88,7 @@ public class AppListActivity extends Activity {
 	private boolean mLive;
 	/* "only selected apps" mode: ticked apps use the VPN instead of bypassing it */
 	private boolean mInclude;
+	private boolean mAllMode;
 	private final Set<String> mOriginal = new HashSet<String>();
 	private Button mApply;
 	private VPNConnector mConn;
@@ -135,8 +136,9 @@ public class AppListActivity extends Activity {
 		mLive = getIntent().getBooleanExtra(EXTRA_LIVE, false);
 		String mode = prefs.getString(PREF_MODE, "all");
 		mInclude = mode.equals("include");
-		/* in "all" mode a stored list is not in effect, so nothing is Direct */
-		if (!mLive || !mode.equals("all")) {
+		/* in "all" mode a stored list is not in effect, so nothing is ticked */
+		mAllMode = mode.equals("all");
+		if (!mAllMode) {
 			mOriginal.addAll(prefs.getStringSet(PREF_KEY, new HashSet<String>()));
 		}
 		if (savedInstanceState != null && savedInstanceState.containsKey(STATE_SELECTED)) {
@@ -147,7 +149,7 @@ public class AppListActivity extends Activity {
 
 		setContentView(R.layout.app_list);
 		if (!mLive) {
-			setTitle(R.string.per_app_list_pick);
+			setTitle(mAllMode ? R.string.split_tunnel_button : R.string.per_app_list_pick);
 		} else {
 			setTitle(mInclude ? R.string.per_app_live_include_title
 					: R.string.split_tunnel_button);
@@ -329,9 +331,18 @@ public class AppListActivity extends Activity {
 		/* persist the selection whenever we leave the screen; while connected
 		 * only the Apply button saves, so that Back discards the changes */
 		if (!mLive && mUUID != null) {
-			getProfilePrefs().edit()
-					.putStringSet(PREF_KEY, new HashSet<String>(mSelected))
-					.apply();
+			SharedPreferences.Editor edit = getProfilePrefs().edit();
+			if (!mAllMode) {
+				edit.putStringSet(PREF_KEY, new HashSet<String>(mSelected));
+			} else if (!mSelected.isEmpty()) {
+				/* ticking apps on a profile that sends everything through the
+				 * VPN means they should go direct */
+				edit.putString(PREF_MODE, "exclude")
+						.putStringSet(PREF_KEY, new HashSet<String>(mSelected));
+				/* from here on the list is in effect, unticking included */
+				mAllMode = false;
+			}
+			edit.apply();
 		}
 	}
 
