@@ -36,7 +36,32 @@ public class VPNLogItem implements Serializable {
 
 	private long mLogtime = System.currentTimeMillis();
 	private String mMsg;
-	@SuppressWarnings("unused")	private int mLevel;
+	private int mLevel;
+
+	/* tells entries apart on screen; not saved */
+	private transient long mId;
+	private static long sLastId;
+
+	public synchronized long getId() {
+		if (mId == 0) {
+			synchronized (VPNLogItem.class) {
+				mId = ++sLastId;
+			}
+		}
+		return mId;
+	}
+
+	public long getTime() {
+		return mLogtime;
+	}
+
+	public int getLevel() {
+		return mLevel;
+	}
+
+	public String getMessage() {
+		return mMsg;
+	}
 
 	public VPNLogItem(int level, String msg) {
 		this.mLevel = level;

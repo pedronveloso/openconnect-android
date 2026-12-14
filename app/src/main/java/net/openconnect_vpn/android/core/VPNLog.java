@@ -31,15 +31,11 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.util.ArrayList;
+import java.util.List;
 
 import org.infradead.libopenconnect.LibOpenConnect;
 
-import android.content.Context;
 import android.util.Log;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.BaseAdapter;
-import android.widget.TextView;
 
 public class VPNLog {
 
@@ -54,61 +50,17 @@ public class VPNLog {
 
 	private static final int MAX_ENTRIES = 512;
 	private ArrayList<VPNLogItem> circ = new ArrayList<VPNLogItem>();
-	private LogArrayAdapter mArrayAdapter;
+	private Runnable mListener;
 
 	private static VPNLog mInstance;
-
-	public class LogArrayAdapter extends BaseAdapter {
-
-		private Context mContext;
-		private String mTimeFormat = "short";
-
-		public LogArrayAdapter(Context context) {
-			mContext = context;
-		}
-
-		@Override
-		public int getCount() {
-			return circ.size();
-		}
-
-		@Override
-		public Object getItem(int position) {
-			return circ.get(position);
-		}
-
-		@Override
-		public long getItemId(int position) {
-			return position;
-		}
-
-		@Override
-		public View getView(int position, View convertView, ViewGroup parent) {
-			TextView v;
-			if (convertView != null && convertView instanceof TextView) {
-				v = (TextView)convertView;
-			} else {
-				v = new TextView(mContext);
-			}
-
-			VPNLogItem li = (VPNLogItem)getItem(position);
-			v.setText(li.format(mContext, mTimeFormat));
-			return v;
-		}
-
-		public void setTimeFormat(String timeFormat) {
-			mTimeFormat = timeFormat;
-			notifyDataSetChanged();
-		}
-	};
 
 	public VPNLog() {
 		VPNLog.mInstance = this;
 	}
 
-	private void updateAdapter() {
-		if (mArrayAdapter != null) {
-			mArrayAdapter.notifyDataSetChanged();
+	private void changed() {
+		if (mListener != null) {
+			mListener.run();
 		}
 	}
 
@@ -118,12 +70,12 @@ public class VPNLog {
 		while (circ.size() > MAX_ENTRIES) {
 			circ.remove(0);
 		}
-		updateAdapter();
+		changed();
 	}
 
 	public void clear() {
 		circ.clear();
-		updateAdapter();
+		changed();
 	}
 
 	public String dump() {
@@ -187,15 +139,12 @@ public class VPNLog {
 		return ret;
 	}
 
-	public LogArrayAdapter getArrayAdapter(Context mContext) {
-		if (mArrayAdapter != null) {
-			Log.w(TAG, "duplicate LogArrayAdapter registration");
-		}
-		mArrayAdapter = new LogArrayAdapter(mContext);
-		return mArrayAdapter;
+	/* entries are added on the main thread, which is where the listener is called */
+	public void setListener(Runnable listener) {
+		mListener = listener;
 	}
 
-	public void putArrayAdapter(LogArrayAdapter arrayAdapter) {
-		mArrayAdapter = null;
+	public List<VPNLogItem> entries() {
+		return new ArrayList<VPNLogItem>(circ);
 	}
 }

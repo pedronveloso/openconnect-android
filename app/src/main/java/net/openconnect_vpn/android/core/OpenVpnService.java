@@ -26,6 +26,8 @@
 
 package net.openconnect_vpn.android.core;
 
+import java.util.List;
+
 import android.Manifest.permission;
 import android.annotation.SuppressLint;
 import android.app.Notification;
@@ -46,7 +48,6 @@ import net.openconnect_vpn.android.MainActivity;
 import net.openconnect_vpn.android.R;
 import net.openconnect_vpn.android.VpnProfile;
 import net.openconnect_vpn.android.api.GrantPermissionsActivity;
-import net.openconnect_vpn.android.core.VPNLog.LogArrayAdapter;
 
 import java.net.InetAddress;
 import java.util.Date;
@@ -588,14 +589,12 @@ public class OpenVpnService extends VpnService {
 		this.mIdleTimeout = idleTimeout;
 	}
 
-	public LogArrayAdapter getArrayAdapter(Context context) {
-		return mVPNLog.getArrayAdapter(context);
+	public void setLogListener(Runnable listener) {
+		mVPNLog.setListener(listener);
 	}
 
-	public void putArrayAdapter(LogArrayAdapter adapter) {
-		if (adapter != null) {
-			mVPNLog.putArrayAdapter(adapter);
-		}
+	public List<VPNLogItem> getLogEntries() {
+		return mVPNLog.entries();
 	}
 
 	public void log(final int level, final String msg) {

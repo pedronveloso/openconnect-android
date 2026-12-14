@@ -3,13 +3,11 @@
 <resources>
 
     <string name="app">OpenConnect</string>
-    <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
     <string name="about_openconnect">About OpenConnect</string>
     <string name="log">Log</string>
     <string name="add_profile_hostname_prompt">Enter the hostname, IP address, or URL:</string>
     <string name="disconnect">Disconnect</string>
-    <string name="reconnect">Reconnect</string>
     <string name="reconnect_to">Reconnect to %1$s</string>
     <string name="clear_log">Clear log</string>
     <string name="remove_vpn">Remove VPN</string>
@@ -21,8 +19,6 @@
     <string name="sni">Custom SNI</string>
     <string name="sni_hint">Enter value that should always be sent as TLS client SNI:</string>
 
-    <string name="copied_entry">Copied to clipboard.</string>
-    <string name="speed_waiting">Waiting for state message…</string>
     <string name="generalsettings">Settings</string>
     <string name="edit_profile_title">Editing \"%s\"</string>
     <string name="netchange_summary">Turning this option on will force a reconnect if the network state is changed (e.g. WiFi to/from mobile)</string>
@@ -183,4 +179,15 @@
         <item quantity="one">Only %d app uses the VPN</item>
         <item quantity="other">Only %d apps use the VPN</item>
     </plurals>
+    <string name="log_search">Search the log</string>
+    <string name="log_all">All</string>
+    <string name="log_errors">Errors</string>
+    <string name="log_hide_internal">Hide internal</string>
+    <string name="log_empty">The log is empty.</string>
+    <string name="log_no_match">No lines match.</string>
+    <string name="log_jump">Jump to latest</string>
+    <string name="log_copy_line">Copy line</string>
+    <string name="log_copy_all">Copy all</string>
+    <string name="log_share">Share…</string>
+    <string name="log_error">Error</string>
 </resources>

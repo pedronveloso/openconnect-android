@@ -15,9 +15,11 @@ import androidx.navigation3.ui.NavDisplay
 import net.openconnect_vpn.android.ui.apps.AppsRoute
 import net.openconnect_vpn.android.ui.home.HomeRoute
 import net.openconnect_vpn.android.ui.home.HomeViewModel
+import net.openconnect_vpn.android.ui.log.LogRoute
 
 private const val HOME = "home"
 private const val APPS = "apps"
+private const val LOG = "log"
 
 /** The screens of the main activity. A destination is a string, so that it can be saved. */
 // the activity owns the home view model, as the VPN service needs it attached to one
@@ -51,7 +53,10 @@ fun AppNavigation(home: HomeViewModel, modifier: Modifier = Modifier) {
                     HomeRoute(
                         home,
                         onOpenApps = { uuid, live -> path = "$HOME\n$APPS/$uuid/$live" },
+                        onOpenLog = { path = "$HOME\n$LOG" },
                     )
+                } else if (key == LOG) {
+                    LogRoute(onClose = pop)
                 } else {
                     val (_, uuid, live) = key.split('/')
                     AppsRoute(uuid, live.toBoolean(), onClose = pop)

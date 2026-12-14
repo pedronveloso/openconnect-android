@@ -21,6 +21,7 @@ import net.openconnect_vpn.android.data.Profile
 fun HomeRoute(
     viewModel: HomeViewModel,
     onOpenApps: (uuid: String, live: Boolean) -> Unit,
+    onOpenLog: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -39,7 +40,7 @@ fun HomeRoute(
     val vpn = viewModel.vpn
     val profiles = viewModel.profiles
     val latest = viewModel.state
-    val actions = remember(vpn, profiles, latest, context, onOpenApps) {
+    val actions = remember(vpn, profiles, latest, context, onOpenApps, onOpenLog) {
         object : HomeActions {
             override fun connect(uuid: String) {
                 if (latest.value.busy) {
@@ -63,7 +64,7 @@ fun HomeRoute(
                 current.currentUuid?.let { onOpenApps(it, current.connected) }
             }
 
-            override fun openLog() = context.openFragment("LogFragment")
+            override fun openLog() = onOpenLog()
 
             override fun openSettings() = context.openFragment("GeneralSettings")
 
