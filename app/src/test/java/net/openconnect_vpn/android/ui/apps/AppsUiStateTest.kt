@@ -54,6 +54,15 @@ class AppsUiStateTest {
     }
 
     @Test
+    fun knowsWhetherThereAreChineseApps() {
+        assertTrue(state.hasChineseApps)
+        // a system app counts, as the review offers it too
+        assertTrue(state.copy(apps = listOf(mail, miui)).hasChineseApps)
+        assertFalse(state.copy(apps = listOf(mail)).hasChineseApps)
+        assertFalse(AppsUiState().hasChineseApps)
+    }
+
+    @Test
     fun chineseReviewTicksOnlyDomesticAppsTheUserInstalled() {
         val review = state.reviewChineseApps()
 

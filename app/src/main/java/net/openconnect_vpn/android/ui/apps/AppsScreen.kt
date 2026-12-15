@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -14,15 +16,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,6 +35,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -38,25 +43,36 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import net.openconnect_vpn.android.R
 import net.openconnect_vpn.android.data.AppInfo
 import net.openconnect_vpn.android.ui.components.RouteBadge
 import net.openconnect_vpn.android.ui.components.SectionCard
 import net.openconnect_vpn.android.ui.theme.AppPreviews
 import net.openconnect_vpn.android.ui.theme.AppTheme
+
+internal const val APP_LIST_TAG = "app-list"
+
+/** The rows above the apps that have scrolled away before going back up is offered. */
+private const val CONTROL_ROWS = 3
 
 interface AppsActions {
     fun back()
@@ -94,6 +110,11 @@ fun AppsScreen(
     modifier: Modifier = Modifier,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
+    val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    // the mode, the search box and the filter are the first rows
+    val scrolledPastControls by remember(list) { derivedStateOf { list.firstVisibleItemIndex >= CONTROL_ROWS } }
+
     Scaffold(
         modifier = modifier
             .fillMaxSize()
@@ -113,8 +134,15 @@ fun AppsScreen(
             if (state.live) ApplyBar(enabled = state.canApply, onApply = actions::apply)
         },
         snackbarHost = { SnackbarHost(snackbar) },
+        floatingActionButton = {
+            if (scrolledPastControls) {
+                SmallFloatingActionButton(onClick = { scope.launch { list.animateScrollToItem(0) } }) {
+                    Icon(painterResource(R.drawable.ic_arrow_upward), stringResource(R.string.apps_back_to_top))
+                }
+            }
+        },
     ) { padding ->
-        AppsList(state, actions, padding)
+        AppsList(state, actions, list, padding)
     }
 
     state.review?.let { review ->
@@ -133,15 +161,32 @@ fun AppsScreen(
 }
 
 @Composable
-private fun AppsList(state: AppsUiState, actions: AppsActions, padding: PaddingValues) {
+private fun AppsList(state: AppsUiState, actions: AppsActions, list: LazyListState, padding: PaddingValues) {
     val selected = state.selectedRows
     val others = state.otherRows
-    LazyColumn(contentPadding = padding, modifier = Modifier.fillMaxSize()) {
+    val direction = LocalLayoutDirection.current
+    LazyColumn(
+        state = list,
+        // room below the last row, so that the back to top button never covers its box
+        contentPadding = PaddingValues(
+            start = padding.calculateStartPadding(direction),
+            top = padding.calculateTopPadding(),
+            end = padding.calculateEndPadding(direction),
+            bottom = padding.calculateBottomPadding() + 72.dp,
+        ),
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag(APP_LIST_TAG),
+    ) {
         item(key = "mode") { ModeCard(state.mode, actions::setMode) }
+        // ticking them would send them through the VPN in "only selected" mode
+        if (state.mode != SplitMode.Include && state.hasChineseApps) {
+            item(key = "chinese") { ChineseAppsButton(actions::findChineseApps) }
+        }
         item(key = "search") {
             SearchBox(state.query, actions::setQuery)
         }
-        item(key = "chips") { Chips(state, actions) }
+        item(key = "chips") { SystemChip(state.showSystem, actions::setShowSystem) }
         if (state.loading) {
             item(key = "loading") {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -254,28 +299,28 @@ private fun SearchBox(query: String, onQuery: (String) -> Unit, modifier: Modifi
 }
 
 @Composable
-private fun Chips(state: AppsUiState, actions: AppsActions, modifier: Modifier = Modifier) {
-    Row(
-        modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+private fun ChineseAppsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    FilledTonalButton(
+        onClick = onClick,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
     ) {
-        FilterChip(
-            selected = state.showSystem,
-            onClick = { actions.setShowSystem(!state.showSystem) },
-            label = { Text(stringResource(R.string.apps_system_chip)) },
-        )
-        // ticking them would send them through the VPN in "only selected" mode
-        if (state.mode != SplitMode.Include) {
-            AssistChip(
-                onClick = actions::findChineseApps,
-                enabled = !state.loading,
-                label = { Text(stringResource(R.string.apps_add_chinese)) },
-                leadingIcon = {
-                    Icon(painterResource(R.drawable.ic_checklist), contentDescription = null, Modifier.size(18.dp))
-                },
-            )
-        }
+        // decoration: a screen reader should only say what the button does
+        Text("\uD83C\uDDE8\uD83C\uDDF3", Modifier.clearAndSetSemantics {})
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.apps_add_chinese))
     }
+}
+
+@Composable
+private fun SystemChip(selected: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    FilterChip(
+        selected = selected,
+        onClick = { onChange(!selected) },
+        label = { Text(stringResource(R.string.apps_system_chip)) },
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+    )
 }
 
 @Composable

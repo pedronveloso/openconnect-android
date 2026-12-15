@@ -49,6 +49,9 @@ data class AppsUiState(
     val original: Set<String> = emptySet(),
     val review: Review? = null,
 ) {
+    /** Whether there is anything on this phone for "Add Chinese apps" to find. */
+    val hasChineseApps: Boolean get() = apps.any { ChineseApps.kindOf(it.packageName) != null }
+
     /** What is ticked. */
     val selected: Set<String> get() = if (mode == SplitMode.All) emptySet() else stored
 
