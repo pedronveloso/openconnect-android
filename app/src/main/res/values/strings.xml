@@ -229,6 +229,7 @@
     <string name="about_created_by">Created by Pedro Veloso</string>
     <string name="about_based_on">Based on</string>
     <string name="about_license">Free software under the GNU GPL, version 2 or later, with no warranty.</string>
+    <string name="about_privacy_policy">Privacy Policy</string>
     <string name="about_disclosures">Other disclosures</string>
     <string name="about_contributors">Contributors</string>
     <string name="about_libraries">Libraries and sources</string>

@@ -4,6 +4,8 @@ A personal fork of [ics-openconnect](https://gitlab.com/openconnect/ics-openconn
 an Android VPN client built on [OpenConnect](https://www.infradead.org/openconnect/).
 It is not an official release, and is not published in any app store.
 
+[Website](https://tunnel.pnvdigital.com/) · [Privacy Policy](https://tunnel.pnvdigital.com/privacy/)
+
 | Connected | Split tunnel | Profile |
 |---|---|---|
 | <img src="docs/screenshots/home.png" width="240" alt="Home screen while connected"> | <img src="docs/screenshots/split-tunnel.png" width="240" alt="Split tunnel screen"> | <img src="docs/screenshots/profile.png" width="240" alt="Profile editor"> |

@@ -23,12 +23,16 @@ class AboutScreenTest {
     }
 
     @Test
-    fun theAuthorAndSourcesAreLinks() {
+    fun aboutLinksOpenTheirUrls() {
         show()
-        compose.onNodeWithText("Created by Pedro Veloso").performClick()
+        compose.onNodeWithText("Created by Pedro Veloso").performScrollTo().performClick()
         compose.onNodeWithText("OpenVPN for Android").performScrollTo().performClick()
+        compose.onNodeWithText("Privacy Policy").performScrollTo().performClick()
 
-        assertEquals(listOf("https://pedronveloso.com/", "https://github.com/schwabe/ics-openvpn"), opened)
+        assertEquals(
+            listOf("https://pedronveloso.com/", "https://github.com/schwabe/ics-openvpn", "https://tunnel.pnvdigital.com/privacy/"),
+            opened,
+        )
     }
 
     @Test
