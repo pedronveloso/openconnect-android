@@ -8,8 +8,8 @@ owner's phone only.
 
 - Commit locally, signed off (`git commit -s`). **Never push**, and don't open
   merge or pull requests.
-- `README.md` and `.gitlab-ci.yml` are upstream's and still name older SDK and
-  NDK versions. This file is current for the fork.
+- `.gitlab-ci.yml` and `metadata/` are upstream's and still name older versions.
+  This file and `README.md` are current for the fork.
 
 ## Layout
 

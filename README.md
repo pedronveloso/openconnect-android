@@ -1,84 +1,81 @@
-OpenConnect for Android
-=======================
+# OpenConnect for Android (personal fork)
 
-[<img src="https://f-droid.org/badge/get-it-on.png"
-    alt="Get it on F-Droid"
-    height="80">](https://f-droid.org/packages/net.openconnect_vpn.android)
+A personal fork of [ics-openconnect](https://gitlab.com/openconnect/ics-openconnect),
+an Android VPN client built on [OpenConnect](https://www.infradead.org/openconnect/).
+It is not an official release, and is not published in any app store.
 
-### NOTE
+| Connected | Split tunnel | Profile |
+|---|---|---|
+| <img src="docs/screenshots/home.png" width="240" alt="Home screen while connected"> | <img src="docs/screenshots/split-tunnel.png" width="240" alt="Split tunnel screen"> | <img src="docs/screenshots/profile.png" width="240" alt="Profile editor"> |
 
-**There are no official openconnect packages in the Google Play Store.**
-Get involved (see #1) to release the Android client.
+## Features
 
----
+- Cisco AnyConnect / OpenConnect, Juniper Network Connect, Palo Alto
+  GlobalProtect, Pulse Connect Secure, F5 BIG-IP, Fortinet and Array SSL VPNs.
+  This fork is only used with Cisco servers.
+- Split tunneling per app: chosen apps go around the VPN, or only chosen apps use
+  it. The list can be changed while connected, without logging in again.
+- Server lists: built in, or imported, with a server chosen per profile.
+- Login on the home screen, which password managers can fill.
+- Client certificates, TOTP software tokens and batch mode.
+- A status notification with a Disconnect button, and a Quick Settings tile.
+- No root needed.
 
-Multi-protocol version, based on [openconnect](http://www.infradead.org/openconnect). [XDA thread](https://xdaforums.com/t/app-6-0-v1-12-openconnect-ssl-vpn-client-for-cisco-anyconnect.2616121/)
+## Requirements
 
-This is a VPN client for Android, based on the Linux build of
-[OpenConnect](http://www.infradead.org/openconnect/).
+Android 12 or later on an `arm64-v8a` device, and an account on a VPN server.
 
-Much of the Java code was derived from [OpenVPN for Android](https://play.google.com/store/apps/details?id=de.blinkt.openvpn&hl=en) by Arne Schwabe.
+## Building
 
-OpenConnect for Android is released under the GPLv2 license.  For more
-information see the [COPYING](COPYING) and [doc/LICENSE.txt](misc/doc/LICENSE.txt)
-files.
+You need Docker, JDK 21 and the Android SDK (platform 37.1 and NDK r30).
 
-Changelog: see [doc/CHANGES.txt](misc/doc/CHANGES.txt)
-
-## Downloads and support
-
-You can download the latest release from the GitLab [releases](https://gitlab.com/openconnect/ics-openconnect/-/releases) page directly, or from [F-Droid](https://f-droid.org/packages/net.openconnect_vpn.android)
-
-## Screenshots
-
-|<img src="metadata/en-US/images/phoneScreenshots/screenshot-0.png" alt="screenshot-0" height="400" width="180">|<img src="metadata/en-US/images/phoneScreenshots/screenshot-1.png" alt="screenshot-1" height="400" width="180">|<img src="metadata/en-US/images/phoneScreenshots/screenshot-2.png" alt="screenshot-2" height="400" width="180">|<img src="metadata/en-US/images/phoneScreenshots/screenshot-3.png" alt="screenshot-3" height="400" width="180">|<img src="metadata/en-US/images/phoneScreenshots/screenshot-4.png" alt="screenshot-4" height="400" width="180">|
-|---|---|---|---|---|
-
-## Building from source
-
-### Prerequisites
-
-On the host side you'll need to install:
-
-* Android SDK in your $PATH (both platform-tools/ and tools/ directories)
-* $ANDROID\_HOME pointed at the Android SDK directory
-* JDK 17 and a recent version of Apache ant in your $PATH
-* Use the Android SDK Manager to install `"platform-tools" "build-tools;34.0.0" "platforms;android-35"`
-* NDK r27c, nominally unzipped under /opt/android-sdk-linux\_x86/
-* Host-side gcc, make, etc. (Red Hat "Development Tools" group or Debian build-essential)
-* git, autoconf, automake, and libtool
-
-If you encounter any issues, take a look at [`misc/Dockerfile`](https://gitlab.com/openconnect/ics-openconnect/-/blob/master/misc/Dockerfile).
-
-### Compiling the external dependencies
-
-Building OpenConnect from source requires compiling several .jar files and
-native binaries from external packages.  These commands will build the binary
-components and copy them into the appropriate library and asset directories:
+The native libraries and their Java wrappers are not in git. Build them once after
+cloning, and again after changing anything in `external/`:
 
 ```sh
-git clone --recursive https://gitlab.com/openconnect/ics-openconnect
-cd ics-openconnect
-make -C external
+git submodule update --init
+./misc/build-native-docker.sh
 ```
 
-This procedure only runs on a Linux PC.  If you are unable to build from
-source, you can try fetching the cached artifacts from a recent [CI build](https://gitlab.com/openconnect/ics-openconnect/-/pipelines).
-
-
-### Compiling the app
-
-After the binary components are built, this compiles the Java sources into
-an APK file:
+This runs an emulated x86-64 container and takes a long time. Then build the app:
 
 ```sh
-cd ics-openconnect
+export JAVA_HOME=/path/to/jdk-21
+export ANDROID_HOME=/path/to/android-sdk
 ./gradlew assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-To install the APK on a device:
+For a signed release build, create `app/release.properties` (ignored by git) with
+the keys `path`, `alias` and `password`, then run `./gradlew assembleRelease`.
+An update only installs over an existing app if it is signed with the same key.
 
-    adb install -r app/build/outputs/apk/debug/app-debug.apk
+## Testing
 
-Logs of successful (and not-so-successful) builds can be found on this project's
-[CI page](https://gitlab.com/openconnect/ics-openconnect/-/pipelines).
+```sh
+./gradlew testDebugUnitTest lint
+./gradlew connectedDebugAndroidTest
+```
+
+Run the second one on an emulator only: it uninstalls the app, which deletes its
+profiles.
+
+For a server to connect to, `misc/test-server/run.sh` starts a throwaway `ocserv`
+in Docker. From the emulator its address is `10.0.2.2:4443`, with login `tester`
+and password `test-pass`. `misc/test-server/run.sh stop` removes it.
+
+## Backups
+
+Profiles can hold passwords and token secrets, so they are left out of cloud
+backups. A direct transfer to a new phone includes them.
+
+## Credits and license
+
+Based on [ics-openconnect](https://gitlab.com/openconnect/ics-openconnect) by
+Kevin Cernekee and contributors. Much of its Java code was derived from
+[OpenVPN for Android](https://github.com/schwabe/ics-openvpn) by Arne Schwabe.
+The fork is maintained by [Pedro Veloso](https://pedronveloso.com/).
+
+Licensed under GPLv2 or later, with an OpenSSL linking exception. See
+[COPYING](COPYING) and [misc/doc/LICENSE.txt](misc/doc/LICENSE.txt). The bundled
+libraries have their own licenses, listed in the app's About screen.
