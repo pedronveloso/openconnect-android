@@ -34,10 +34,10 @@ fun ReviewContent(
         Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
             Text(
                 stringResource(
-                    if (review.source == Review.Source.Import) {
-                        R.string.apps_review_import
-                    } else {
-                        R.string.apps_review_chinese
+                    when (review.source) {
+                        Review.Source.ChineseApps -> R.string.apps_review_chinese
+                        Review.Source.LocalNetworkApps -> R.string.apps_review_local_network
+                        Review.Source.Import -> R.string.apps_review_import
                     },
                 ),
                 style = MaterialTheme.typography.titleLarge,
@@ -46,6 +46,12 @@ fun ReviewContent(
                 pluralStringResource(R.plurals.apps_review_count, review.apps.size, count, review.apps.size),
                 style = MaterialTheme.typography.bodyMedium,
             )
+            if (review.source == Review.Source.LocalNetworkApps) {
+                Text(
+                    stringResource(R.string.apps_review_local_network_summary),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
             if (review.notInstalled > 0) {
                 Text(
                     pluralStringResource(R.plurals.apps_not_installed, review.notInstalled, review.notInstalled),

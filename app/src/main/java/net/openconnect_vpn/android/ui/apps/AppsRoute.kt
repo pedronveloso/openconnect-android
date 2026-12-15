@@ -52,6 +52,7 @@ fun AppsRoute(
             override fun setQuery(query: String) = viewModel.setQuery(query)
             override fun setShowSystem(show: Boolean) = viewModel.setShowSystem(show)
             override fun findChineseApps() = viewModel.findChineseApps()
+            override fun findLocalNetworkApps() = viewModel.findLocalNetworkApps()
             override fun import() = importer.launch(arrayOf("text/*", "application/octet-stream"))
             override fun export() = exporter.launch("split-tunnel-apps.txt")
             override fun clearSelection() = viewModel.clearSelection()

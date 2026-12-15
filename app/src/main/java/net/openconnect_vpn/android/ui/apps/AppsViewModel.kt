@@ -101,6 +101,11 @@ class AppsViewModel(
         }
     }
 
+    fun findLocalNetworkApps() = mutableState.update { state ->
+        val review = state.reviewLocalNetworkApps()
+        if (review.apps.isEmpty()) state else state.copy(review = review)
+    }
+
     fun toggleReview(packageName: String) = mutableState.update { state ->
         val review = state.review ?: return@update state
         val ticked =

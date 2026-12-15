@@ -87,6 +87,8 @@ interface AppsActions {
 
     fun findChineseApps()
 
+    fun findLocalNetworkApps()
+
     fun import()
 
     fun export()
@@ -113,7 +115,10 @@ fun AppsScreen(
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     // the mode, the search box and the filter are the first rows
-    val scrolledPastControls by remember(list) { derivedStateOf { list.firstVisibleItemIndex >= CONTROL_ROWS } }
+    val controlRows = CONTROL_ROWS + listOf(state.offerChineseApps, state.offerLocalNetworkApps).count { it }
+    val scrolledPastControls by remember(list, controlRows) {
+        derivedStateOf { list.firstVisibleItemIndex >= controlRows }
+    }
 
     Scaffold(
         modifier = modifier
@@ -180,8 +185,19 @@ private fun AppsList(state: AppsUiState, actions: AppsActions, list: LazyListSta
     ) {
         item(key = "mode") { ModeCard(state.mode, actions::setMode) }
         // ticking them would send them through the VPN in "only selected" mode
-        if (state.mode != SplitMode.Include && state.hasChineseApps) {
-            item(key = "chinese") { ChineseAppsButton(actions::findChineseApps) }
+        if (state.offerChineseApps) {
+            item(key = "chinese") {
+                AppSuggestionButton(
+                    label = stringResource(R.string.apps_add_chinese),
+                    onClick = actions::findChineseApps,
+                    decoration = "🇨🇳",
+                )
+            }
+        }
+        if (state.offerLocalNetworkApps) {
+            item(key = "local-network") {
+                AppSuggestionButton(stringResource(R.string.apps_add_local_network), actions::findLocalNetworkApps)
+            }
         }
         item(key = "search") {
             SearchBox(state.query, actions::setQuery)
@@ -299,17 +315,23 @@ private fun SearchBox(query: String, onQuery: (String) -> Unit, modifier: Modifi
 }
 
 @Composable
-private fun ChineseAppsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun AppSuggestionButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    decoration: String? = null,
+) {
     FilledTonalButton(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
     ) {
-        // decoration: a screen reader should only say what the button does
-        Text("\uD83C\uDDE8\uD83C\uDDF3", Modifier.clearAndSetSemantics {})
-        Spacer(Modifier.width(8.dp))
-        Text(stringResource(R.string.apps_add_chinese))
+        if (decoration != null) {
+            Text(decoration, Modifier.clearAndSetSemantics {})
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(label)
     }
 }
 
@@ -386,6 +408,7 @@ private object NoActions : AppsActions {
     override fun setQuery(query: String) = Unit
     override fun setShowSystem(show: Boolean) = Unit
     override fun findChineseApps() = Unit
+    override fun findLocalNetworkApps() = Unit
     override fun import() = Unit
     override fun export() = Unit
     override fun clearSelection() = Unit
@@ -402,7 +425,11 @@ private fun AppsScreenPreview() {
         AppsScreen(
             AppsUiState(
                 loading = false,
-                apps = listOf(AppInfo("com.tencent.mm", "WeChat"), AppInfo("com.example.mail", "Mail")),
+                apps = listOf(
+                    AppInfo("org.localsend.localsend_app", "LocalSend"),
+                    AppInfo("com.example.mail", "Mail"),
+                    AppInfo("com.tencent.mm", "WeChat"),
+                ),
                 mode = SplitMode.Exclude,
                 stored = setOf("com.tencent.mm"),
                 pinned = setOf("com.tencent.mm"),

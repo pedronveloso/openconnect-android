@@ -160,6 +160,7 @@
     <string name="apps_mode_include">Only selected apps use the VPN</string>
     <string name="apps_mode_include_text">Everything else goes direct.</string>
     <string name="apps_add_chinese">Add Chinese apps</string>
+    <string name="apps_add_local_network">Add local network apps</string>
     <string name="apps_system_chip">System apps</string>
     <string name="apps_selected_header">Selected (%d)</string>
     <string name="apps_other_header">Other apps</string>
@@ -168,6 +169,8 @@
     <string name="apps_export">Export…</string>
     <string name="apps_clear">Clear selection</string>
     <string name="apps_review_chinese">Chinese apps found</string>
+    <string name="apps_review_local_network">Local network apps found</string>
+    <string name="apps_review_local_network_summary">All traffic from the apps you add will bypass the VPN.</string>
     <string name="apps_review_import">Apps in the file</string>
     <plurals name="apps_review_count">
         <item quantity="one">%1$d of %2$d ticked</item>

@@ -78,6 +78,47 @@ class AppsUiStateTest {
     }
 
     @Test
+    fun localNetworkReviewMatchesExactPackageNamesAndTicksAvailableApps() {
+        val localApps = listOf(
+            AppInfo("org.localsend.localsend_app", "LocalSend"),
+            AppInfo("org.kde.kdeconnect_tp", "KDE Connect"),
+            AppInfo("slowscript.warpinator", "Warpinator"),
+            AppInfo("com.ismartcoding.plain", "PlainApp"),
+        )
+        val similar = AppInfo("org.localsend.localsend_app.debug", "LocalSend debug")
+        val available = state.copy(apps = localApps + similar + mail)
+        val review = available.reviewLocalNetworkApps()
+
+        assertEquals(Review.Source.LocalNetworkApps, review.source)
+        assertEquals(localApps, review.apps)
+        assertEquals(localApps.map { it.packageName }.toSet(), review.ticked)
+        assertTrue(available.copy(apps = listOf(similar, mail)).localNetworkCandidates.isEmpty())
+
+        val added = available.addToSelection(review.ticked)
+        assertEquals(SplitMode.Exclude, added.mode)
+        assertEquals(review.ticked, added.selected)
+        assertTrue(added.localNetworkCandidates.isEmpty())
+    }
+
+    @Test
+    fun localNetworkReviewAppendsToCurrentExclusions() {
+        val localSend = AppInfo("org.localsend.localsend_app", "LocalSend")
+        val kde = AppInfo("org.kde.kdeconnect_tp", "KDE Connect")
+        val excluded = setOf(kde.packageName, mail.packageName)
+        val available = state.copy(live = true, apps = listOf(localSend, kde, mail))
+            .replaceSelection(excluded)
+            .copy(originalMode = SplitMode.Exclude, original = excluded)
+        val review = available.reviewLocalNetworkApps()
+
+        assertEquals(listOf(localSend), review.apps)
+        assertFalse(available.canApply)
+        val added = available.addToSelection(review.ticked)
+        assertEquals(excluded + localSend.packageName, added.selected)
+        assertTrue(added.canApply)
+        assertTrue(available.withMode(SplitMode.Include).localNetworkCandidates.isEmpty())
+    }
+
+    @Test
     fun importCountsWhatIsNotInstalled() {
         val review = state.reviewImport(setOf(mail.packageName, "com.gone", "com.also.gone"))
 

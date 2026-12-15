@@ -3,6 +3,7 @@ package net.openconnect_vpn.android.ui.apps
 import androidx.compose.runtime.Immutable
 import net.openconnect_vpn.android.data.AppInfo
 import net.openconnect_vpn.android.data.ChineseApps
+import net.openconnect_vpn.android.data.LocalNetworkApps
 
 enum class SplitMode(val pref: String) {
     /** The list is kept but not in effect. */
@@ -29,7 +30,7 @@ data class Review(
     /** Listed in an imported file but not installed. */
     val notInstalled: Int = 0,
 ) {
-    enum class Source { ChineseApps, Import }
+    enum class Source { ChineseApps, LocalNetworkApps, Import }
 }
 
 @Immutable
@@ -51,6 +52,17 @@ data class AppsUiState(
 ) {
     /** Whether there is anything on this phone for "Add Chinese apps" to find. */
     val hasChineseApps: Boolean get() = apps.any { ChineseApps.kindOf(it.packageName) != null }
+
+    val offerChineseApps: Boolean get() = mode != SplitMode.Include && hasChineseApps
+
+    val offerLocalNetworkApps: Boolean get() = localNetworkCandidates.isNotEmpty()
+
+    val localNetworkCandidates: List<AppInfo>
+        get() {
+            if (mode == SplitMode.Include) return emptyList()
+            val excluded = selected
+            return apps.filter { it.packageName !in excluded && LocalNetworkApps.contains(it.packageName) }
+        }
 
     /** What is ticked. */
     val selected: Set<String> get() = if (mode == SplitMode.All) emptySet() else stored
@@ -109,6 +121,15 @@ fun AppsUiState.reviewChineseApps(): Review {
             .filter { !it.system && ChineseApps.kindOf(it.packageName) == ChineseApps.Kind.Domestic }
             .map { it.packageName }
             .toSet(),
+    )
+}
+
+fun AppsUiState.reviewLocalNetworkApps(): Review {
+    val found = localNetworkCandidates
+    return Review(
+        source = Review.Source.LocalNetworkApps,
+        apps = found,
+        ticked = found.map { it.packageName }.toSet(),
     )
 }
 
