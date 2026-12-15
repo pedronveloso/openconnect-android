@@ -24,6 +24,7 @@ fun HomeRoute(
     onEditProfile: (uuid: String) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit,
+    onOpenLink: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -42,7 +43,9 @@ fun HomeRoute(
     val vpn = viewModel.vpn
     val profiles = viewModel.profiles
     val latest = viewModel.state
-    val actions = remember(vpn, profiles, latest, context, onOpenApps, onOpenLog, onEditProfile, onOpenSettings, onOpenAbout) {
+    val actions = remember(
+        vpn, profiles, latest, context, onOpenApps, onOpenLog, onEditProfile, onOpenSettings, onOpenAbout, onOpenLink,
+    ) {
         object : HomeActions {
             override fun connect(uuid: String) {
                 if (latest.value.busy) {
@@ -71,6 +74,8 @@ fun HomeRoute(
             override fun openSettings() = onOpenSettings()
 
             override fun openAbout() = onOpenAbout()
+
+            override fun openLink(url: String) = onOpenLink(url)
         }
     }
     HomeScreen(state, actions, modifier)

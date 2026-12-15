@@ -2,11 +2,9 @@ package net.openconnect_vpn.android.ui.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
@@ -16,8 +14,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -31,15 +31,15 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import net.openconnect_vpn.android.R
-import net.openconnect_vpn.android.data.ProfileServer
-import net.openconnect_vpn.android.ui.server.ServerSheet
 import net.openconnect_vpn.android.data.Profile
+import net.openconnect_vpn.android.data.ProfileServer
 import net.openconnect_vpn.android.data.Prompt
-import net.openconnect_vpn.android.ui.prompt.CertificateDialog
-import net.openconnect_vpn.android.ui.prompt.LoginCard
 import net.openconnect_vpn.android.ui.components.EmptyState
 import net.openconnect_vpn.android.ui.components.NavigationRow
 import net.openconnect_vpn.android.ui.components.SectionCard
+import net.openconnect_vpn.android.ui.prompt.CertificateDialog
+import net.openconnect_vpn.android.ui.prompt.LoginCard
+import net.openconnect_vpn.android.ui.server.ServerSheet
 import net.openconnect_vpn.android.ui.theme.AppPreviews
 import net.openconnect_vpn.android.ui.theme.AppTheme
 
@@ -54,6 +54,7 @@ interface HomeActions {
     fun openLog()
     fun openSettings()
     fun openAbout()
+    fun openLink(url: String)
 }
 
 @Composable
@@ -62,21 +63,38 @@ fun HomeScreen(state: HomeUiState, actions: HomeActions, modifier: Modifier = Mo
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     var switching by rememberSaveable { mutableStateOf<String?>(null) }
 
+    val scrollState = rememberScrollState()
+    val login = state.prompt as? Prompt.Login
+    LaunchedEffect(login?.responder) {
+        if (login != null) scrollState.scrollTo(0)
+    }
+
     Scaffold(
         modifier = modifier
             .fillMaxSize()
             .imePadding(),
         topBar = { HomeTopBar(actions, onAdd = { adding = true }) },
     ) { insets ->
-        if (state.profiles.isEmpty()) {
-            // the only thing on the screen, so it goes in the middle
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .padding(insets)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.Center,
-            ) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(insets)
+                .verticalScroll(scrollState)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            if (login != null) {
+                // A new form starts with its own field values.
+                key(login.responder) { LoginCard(login) }
+            } else if (state.profiles.isNotEmpty()) {
+                StatusCard(
+                    state = state.connection,
+                    onConnect = { state.currentUuid?.let(actions::connect) },
+                    onDisconnect = actions::disconnect,
+                    onViewLog = actions::openLog,
+                )
+            }
+            if (state.profiles.isEmpty()) {
                 EmptyState(
                     icon = R.drawable.ic_shield,
                     title = stringResource(R.string.no_profiles_title),
@@ -84,58 +102,47 @@ fun HomeScreen(state: HomeUiState, actions: HomeActions, modifier: Modifier = Mo
                     actionLabel = stringResource(R.string.add_profile),
                     onAction = { adding = true },
                 )
+            } else {
+                SectionCard {
+                    NavigationRow(
+                        title = stringResource(R.string.apps),
+                        supportingText = state.current?.let { appsSummary(it) },
+                        icon = R.drawable.ic_apps,
+                        onClick = actions::openApps,
+                    )
+                }
+                SectionCard(title = stringResource(R.string.profiles)) {
+                    state.profiles.forEach { profile ->
+                        val inUse = state.busy && profile.uuid == state.currentUuid
+                        ProfileRow(
+                            profile = profile,
+                            selected = profile.uuid == state.currentUuid,
+                            canDelete = !inUse,
+                            onClick = {
+                                when {
+                                    inUse -> Unit
+                                    state.busy -> switching = profile.uuid
+                                    else -> actions.connect(profile.uuid)
+                                }
+                            },
+                            onEdit = { actions.editProfile(profile) },
+                            onDelete = { deleting = profile.uuid },
+                        )
+                    }
+                }
             }
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(insets),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                item {
-                    if (state.prompt is Prompt.Login) {
-                        // a new form starts from its own values, not from what was typed into the last
-                        key(state.prompt.responder) { LoginCard(state.prompt) }
-                    } else {
-                        StatusCard(
-                            state = state.connection,
-                            onConnect = { state.currentUuid?.let(actions::connect) },
-                            onDisconnect = actions::disconnect,
-                            onViewLog = actions::openLog,
-                        )
-                    }
+            SectionCard(title = stringResource(R.string.network_checks)) {
+                TextButton(
+                    onClick = { actions.openLink("https://www.whatismyip.com/") },
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                ) {
+                    Text(stringResource(R.string.check_ip_and_location))
                 }
-                item {
-                    SectionCard {
-                        NavigationRow(
-                            title = stringResource(R.string.apps),
-                            supportingText = state.current?.let { appsSummary(it) },
-                            icon = R.drawable.ic_apps,
-                            onClick = actions::openApps,
-                        )
-                    }
-                }
-                item {
-                    SectionCard(title = stringResource(R.string.profiles)) {
-                        state.profiles.forEach { profile ->
-                            val inUse = state.busy && profile.uuid == state.currentUuid
-                            ProfileRow(
-                                profile = profile,
-                                selected = profile.uuid == state.currentUuid,
-                                canDelete = !inUse,
-                                onClick = {
-                                    when {
-                                        inUse -> Unit
-                                        state.busy -> switching = profile.uuid
-                                        else -> actions.connect(profile.uuid)
-                                    }
-                                },
-                                onEdit = { actions.editProfile(profile) },
-                                onDelete = { deleting = profile.uuid },
-                            )
-                        }
-                    }
+                TextButton(
+                    onClick = { actions.openLink("https://speed.cloudflare.com/") },
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                ) {
+                    Text(stringResource(R.string.run_speed_test))
                 }
             }
         }
@@ -237,6 +244,7 @@ private object NoActions : HomeActions {
     override fun openLog() = Unit
     override fun openSettings() = Unit
     override fun openAbout() = Unit
+    override fun openLink(url: String) = Unit
 }
 
 private val previewProfiles = listOf(

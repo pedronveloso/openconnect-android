@@ -126,6 +126,9 @@
     <string name="profile_options">Options for %1$s</string>
     <string name="no_profiles_title">No profiles yet</string>
     <string name="no_profiles_message">Add your VPN server to get started.</string>
+    <string name="network_checks">Network checks</string>
+    <string name="check_ip_and_location">Check IP and location</string>
+    <string name="run_speed_test">Run speed test</string>
     <string name="delete_profile_title">Delete %1$s?</string>
     <string name="delete_profile_message">The profile and its saved login are removed from this phone.</string>
     <string name="switch_title">Switch to %1$s?</string>

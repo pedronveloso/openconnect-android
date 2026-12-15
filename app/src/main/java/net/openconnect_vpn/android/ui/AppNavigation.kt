@@ -75,6 +75,7 @@ fun AppNavigation(home: HomeViewModel, modifier: Modifier = Modifier) {
                             onEditProfile = { open("$PROFILE/$it") },
                             onOpenSettings = { open(SETTINGS) },
                             onOpenAbout = { open(ABOUT) },
+                            onOpenLink = links::openUri,
                         )
                     }
 
