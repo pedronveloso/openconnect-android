@@ -40,7 +40,13 @@ fun ProfileRow(
     ListItem(
         modifier = modifier.clickable(onClick = onClick),
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        supportingContent = { Text(profile.server) },
+        supportingContent = {
+            Text(listOf(
+                profile.serverName.takeUnless { it == profile.server },
+                profile.server,
+                profile.serverLocation.ifBlank { stringResource(R.string.location_not_provided) },
+            ).filterNotNull().joinToString(" · "))
+        },
         leadingContent = {
             Icon(
                 painterResource(R.drawable.ic_shield),

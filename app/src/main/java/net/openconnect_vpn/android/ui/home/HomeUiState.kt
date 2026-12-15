@@ -36,6 +36,7 @@ fun homeUiState(snapshot: VpnSnapshot, profiles: List<Profile>, stepNames: List<
             downloadRate = OpenVpnService.humanReadableByteCount(snapshot.rxRate, true) + "/s",
             uploadRate = OpenVpnService.humanReadableByteCount(snapshot.txRate, true) + "/s",
             server = snapshot.server,
+            serverLocation = snapshot.serverLocation,
             address = snapshot.address,
         )
         !snapshot.isDisconnected -> ConnectionUiState.Connecting(name, stepNames.getOrElse(snapshot.state) { "" })

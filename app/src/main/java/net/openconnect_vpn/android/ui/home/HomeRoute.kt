@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import net.openconnect_vpn.android.api.GrantPermissionsActivity
 import net.openconnect_vpn.android.data.Profile
+import net.openconnect_vpn.android.data.ProfileServer
 
 @Composable
 fun HomeRoute(
@@ -54,7 +55,7 @@ fun HomeRoute(
 
             override fun disconnect() = vpn.disconnect()
 
-            override fun addProfile(server: String) = onEditProfile(profiles.create(server).uuid)
+            override fun addProfile(server: ProfileServer) = onEditProfile(profiles.create(server).uuid)
 
             override fun editProfile(profile: Profile) = onEditProfile(profile.uuid)
 

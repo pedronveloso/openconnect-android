@@ -31,6 +31,8 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import net.openconnect_vpn.android.R
+import net.openconnect_vpn.android.data.ProfileServer
+import net.openconnect_vpn.android.ui.server.ServerSheet
 import net.openconnect_vpn.android.data.Profile
 import net.openconnect_vpn.android.data.Prompt
 import net.openconnect_vpn.android.ui.prompt.CertificateDialog
@@ -45,7 +47,7 @@ import net.openconnect_vpn.android.ui.theme.AppTheme
 interface HomeActions {
     fun connect(uuid: String)
     fun disconnect()
-    fun addProfile(server: String)
+    fun addProfile(server: ProfileServer)
     fun editProfile(profile: Profile)
     fun deleteProfile(uuid: String)
     fun openApps()
@@ -143,8 +145,8 @@ fun HomeScreen(state: HomeUiState, actions: HomeActions, modifier: Modifier = Mo
         CertificateDialog(state.prompt)
     }
     if (adding) {
-        AddProfileSheet(
-            onAdd = {
+        ServerSheet(
+            onChoose = {
                 adding = false
                 actions.addProfile(it)
             },
@@ -228,7 +230,7 @@ private fun appsSummary(profile: Profile): String = when {
 private object NoActions : HomeActions {
     override fun connect(uuid: String) = Unit
     override fun disconnect() = Unit
-    override fun addProfile(server: String) = Unit
+    override fun addProfile(server: ProfileServer) = Unit
     override fun editProfile(profile: Profile) = Unit
     override fun deleteProfile(uuid: String) = Unit
     override fun openApps() = Unit

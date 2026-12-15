@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import net.openconnect_vpn.android.ui.server.ServerSheet
 
 // the screen gets ProfileActions, not the view model, but the check follows it into them
 @Suppress("ComposeViewModelForwarding")
@@ -24,6 +25,7 @@ fun ProfileRoute(
     onClose: () -> Unit,
     onOpenApps: () -> Unit,
     modifier: Modifier = Modifier,
+    connected: Boolean = false,
     application: Application = LocalContext.current.applicationContext as Application,
     viewModel: ProfileViewModel = viewModel(key = "profile-$uuid") { ProfileViewModel(application, uuid) },
 ) {
@@ -50,6 +52,7 @@ fun ProfileRoute(
         if (uri != null && key != null) viewModel.importFile(key, uri)
     }
 
+    var editingServer by rememberSaveable { mutableStateOf(false) }
     val actions = remember(viewModel, picker, onClose, onOpenApps) {
         object : ProfileActions {
             override fun back() = onClose()
@@ -62,6 +65,7 @@ fun ProfileRoute(
 
             override fun removeFile(key: String) = viewModel.removeFile(key)
             override fun openApps() = onOpenApps()
+            override fun editServer() { editingServer = true }
             override fun forgetSaved() = viewModel.forgetSaved()
             override fun delete() {
                 viewModel.delete()
@@ -69,5 +73,17 @@ fun ProfileRoute(
             }
         }
     }
-    ProfileScreen(state, actions, modifier, snackbar)
+    ProfileScreen(state.copy(connected = connected), actions, modifier, snackbar)
+    if (editingServer) {
+        ServerSheet(
+            onChoose = {
+                viewModel.setServer(it)
+                editingServer = false
+            },
+            onDismiss = { editingServer = false },
+            current = state.server,
+            connected = connected,
+            onRefresh = viewModel::setServer,
+        )
+    }
 }

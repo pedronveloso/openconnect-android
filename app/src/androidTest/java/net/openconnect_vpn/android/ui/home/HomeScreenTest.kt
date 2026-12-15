@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import net.openconnect_vpn.android.data.Profile
+import net.openconnect_vpn.android.data.ProfileServer
 import net.openconnect_vpn.android.ui.theme.AppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -22,7 +23,7 @@ class HomeScreenTest {
     private val actions = object : HomeActions {
         override fun connect(uuid: String) { calls += "connect $uuid" }
         override fun disconnect() { calls += "disconnect" }
-        override fun addProfile(server: String) { calls += "add $server" }
+        override fun addProfile(server: ProfileServer) { calls += "add ${server.selected.address}" }
         override fun editProfile(profile: Profile) { calls += "edit" }
         override fun deleteProfile(uuid: String) { calls += "delete $uuid" }
         override fun openApps() { calls += "apps" }
@@ -62,6 +63,7 @@ class HomeScreenTest {
     fun addingAProfileAsksForTheServerInASheet() {
         show(HomeUiState())
         compose.onNodeWithText("Add profile").performClick()
+        compose.onNodeWithText("Enter server address").performClick()
         compose.onNodeWithText("Add").assertIsNotEnabled()
         compose.onNode(hasSetTextAction()).performTextInput("vpn.example.net ")
         compose.onNodeWithText("Add").performClick()

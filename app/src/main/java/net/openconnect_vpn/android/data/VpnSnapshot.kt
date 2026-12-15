@@ -19,6 +19,7 @@ data class VpnSnapshot(
     val errorProfileUuid: String? = null,
     /** Ticks while connected, so that an idle link still publishes changes. */
     val uptimeSeconds: Long = 0,
+    val serverLocation: String = "",
 ) {
     val isDisconnected: Boolean
         get() = state == OpenConnectManagementThread.STATE_DISCONNECTED

@@ -9,12 +9,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.openconnect_vpn.android.R
 import net.openconnect_vpn.android.core.ProfileManager
 import net.openconnect_vpn.android.data.ProfileSettings
+import net.openconnect_vpn.android.data.ProfileServer
+import net.openconnect_vpn.android.data.ProfileServers
 
 class ProfileViewModel(application: Application, private val uuid: String) : AndroidViewModel(application) {
     private val profile = ProfileManager.get(uuid)
@@ -40,15 +41,23 @@ class ProfileViewModel(application: Application, private val uuid: String) : And
     fun refresh() {
         val all = profile?.mPrefs?.all ?: return
         mutableState.value = ProfileUiState(
-            text = all.entries.mapNotNull { (key, value) -> (value as? String)?.let { key to it } }.toMap(),
+            text = ProfileSettings.textDefaults.keys.associateWith { all[it] as? String ?: "" } +
+                (ProfileSettings.NAME to (all[ProfileSettings.NAME] as? String).orEmpty()),
             switches = all.entries.mapNotNull { (key, value) -> (value as? Boolean)?.let { key to it } }.toMap(),
             appMode = all["per_app_mode"] as? String ?: "all",
             appCount = (all["per_app_list"] as? Set<*>)?.size ?: 0,
+            server = ProfileServers.read(profile.mPrefs),
         )
     }
 
     fun setText(key: String, value: String) {
         profile?.mPrefs?.edit { putString(key, value) }
+        refresh()
+    }
+
+    fun setServer(server: ProfileServer) {
+        val prefs = profile?.mPrefs ?: return
+        ProfileServers.save(prefs, server)
         refresh()
     }
 
@@ -78,11 +87,7 @@ class ProfileViewModel(application: Application, private val uuid: String) : And
     /** Empties every saved login and accepted certificate. */
     fun forgetSaved() {
         val prefs = profile?.mPrefs ?: return
-        prefs.edit {
-            prefs.all.keys
-                .filter { it.startsWith("FORMDATA-") || it.startsWith("ACCEPTED-CERT-") }
-                .forEach { putString(it, "") }
-        }
+        ProfileServers.forgetSaved(prefs)
         mutableMessage.value = getApplication<Application>().getString(R.string.forgot_saved)
     }
 

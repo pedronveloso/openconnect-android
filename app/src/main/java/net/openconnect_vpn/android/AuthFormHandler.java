@@ -34,6 +34,7 @@ import net.openconnect_vpn.android.data.LoginResponder;
 import net.openconnect_vpn.android.data.LoginSelect;
 import net.openconnect_vpn.android.data.Prompt;
 import net.openconnect_vpn.android.data.Prompts;
+import net.openconnect_vpn.android.data.ServerSession;
 import net.openconnect_vpn.android.data.TwoStepLogin;
 
 import org.infradead.libopenconnect.LibOpenConnect;
@@ -58,6 +59,7 @@ public class AuthFormHandler extends UserDialog implements LoginResponder {
 
 	private LibOpenConnect.AuthForm mForm;
 	private final TwoStepLogin mTwoStep;
+	private final ServerSession mServer;
 
 	private boolean noSave = false;
 	private String formPfx;
@@ -75,11 +77,12 @@ public class AuthFormHandler extends UserDialog implements LoginResponder {
 	private static final int BATCH_MODE_ABORTED = 3;
 
 	public AuthFormHandler(SharedPreferences prefs, LibOpenConnect.AuthForm form, boolean authgroupSet,
-			String lastFormDigest, TwoStepLogin twoStep) {
+			String lastFormDigest, TwoStepLogin twoStep, ServerSession server) {
 		super(prefs);
 
 		mForm = form;
 		mTwoStep = twoStep;
+		mServer = server;
 		mAuthgroupSet = authgroupSet;
 		formPfx = getFormPrefix(mForm);
 		noSave = getBooleanPref("disable_username_caching");
@@ -101,6 +104,16 @@ public class AuthFormHandler extends UserDialog implements LoginResponder {
 				batchMode = BATCH_MODE_ABORTED;
 			}
 		}
+	}
+
+	@Override
+	protected String getStringPref(String key) {
+		return super.getStringPref(mServer.key(key));
+	}
+
+	@Override
+	protected void setStringPref(String key, String value) {
+		super.setStringPref(mServer.key(key), value);
 	}
 
 	public String getFormDigest() {
@@ -338,7 +351,7 @@ public class AuthFormHandler extends UserDialog implements LoginResponder {
 					String key = getStringPref(PASSWORD_KEY_PREF);
 					String prefix = getStringPref(PASSWORD_KEY_PREF + "_save");
 					if (key.equals("")) {
-						key = TwoStepLogin.savedPasswordKey(mPrefs.getAll());
+						key = TwoStepLogin.savedPasswordKey(mServer.signInPreferences(mPrefs));
 						if (key != null) {
 							prefix = key.substring(0, key.lastIndexOf('-') + 1);
 						}

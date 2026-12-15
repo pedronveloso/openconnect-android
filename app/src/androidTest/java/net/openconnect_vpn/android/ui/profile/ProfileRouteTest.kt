@@ -51,7 +51,8 @@ class ProfileRouteTest {
     @Test
     fun theServerIsEditedInADialog() {
         open()
-        compose.onNodeWithText("Server address").performClick()
+        compose.onNodeWithText("Server", substring = false).performClick()
+        compose.onNodeWithText("Enter server address").performClick()
         compose.onNode(hasSetTextAction()).performTextClearance()
         compose.onNode(hasSetTextAction()).performTextInput("new.example.com")
         compose.onNodeWithText("Save").performClick()

@@ -56,6 +56,7 @@ import net.openconnect_vpn.android.AuthFormHandler;
 import net.openconnect_vpn.android.R;
 import net.openconnect_vpn.android.VpnProfile;
 import net.openconnect_vpn.android.data.TwoStepLogin;
+import net.openconnect_vpn.android.data.ServerSession;
 
 public class OpenConnectManagementThread implements Runnable, OpenVPNManagement {
 
@@ -76,7 +77,7 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 	private SharedPreferences mAppPrefs;
 	private String mFilesDir;
 	private String mCacheDir;
-	private String mServerAddr;
+	private final ServerSession mServer;
 
 	private LibOpenConnect mOC;
 	private boolean mAuthgroupSet = false;
@@ -91,11 +92,12 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 	private boolean mRequestNewTunnel;
 	private Object mMainloopLock = new Object();
 
-    public OpenConnectManagementThread(Context context, VpnProfile profile, OpenVpnService openVpnService) {
+    public OpenConnectManagementThread(Context context, VpnProfile profile, OpenVpnService openVpnService, ServerSession server) {
     	mContext = context;
 		mProfile = profile;
 		mOpenVPNService = openVpnService;
 		mPrefs = mProfile.mPrefs;
+		mServer = server;
 		mAppPrefs = PreferenceManager.getDefaultSharedPreferences(mContext);
 	}
 
@@ -155,7 +157,7 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 
     private boolean isCertAccepted(String hash) {
     	if (mAcceptedCerts.containsKey(hash) ||
-    			getStringPref("ACCEPTED-CERT-" + hash).equals("true")) {
+                getStringPref(mServer.key("ACCEPTED-CERT-" + hash)).equals("true")) {
     		return true;
     	}
     	return false;
@@ -164,7 +166,7 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
     private void acceptCert(String hash, boolean save) {
 		mAcceptedCerts.put(hash, true);
 		if (save) {
-			putStringPref("ACCEPTED-CERT-" + hash, "true");
+			putStringPref(mServer.key("ACCEPTED-CERT-" + hash), "true");
 		}
     }
 
@@ -249,7 +251,7 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 
 			setState(STATE_USER_PROMPT);
 			AuthFormHandler h = new AuthFormHandler(mPrefs, authForm, mAuthgroupSet,
-					mLastFormDigest, mTwoStep);
+					mLastFormDigest, mTwoStep, mServer);
 
 			Integer response = (Integer)mOpenVPNService.promptUser(h);
 			if (response == OC_FORM_RESULT_OK) {
@@ -475,7 +477,6 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 			return false;
 		}
 
-		mServerAddr = getStringPref("server_address");
 		mOC.setXMLPost(!getBoolPref("disable_xml_post"));
 		mOC.setPFS(getBoolPref("require_pfs"));
 
@@ -761,9 +762,9 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 			return false;
 		}
 
-		if (mOC.parseURL(mServerAddr) != 0) {
+		if (mOC.parseURL(mServer.getAddress()) != 0) {
 			log("Error parsing server address");
-			errorAlert(mContext.getString(R.string.error_invalid_hostname, mServerAddr));
+			errorAlert(mContext.getString(R.string.error_invalid_hostname, mServer.getAddress()));
 			return false;
 		}
 		int ret = mOC.obtainCookie();

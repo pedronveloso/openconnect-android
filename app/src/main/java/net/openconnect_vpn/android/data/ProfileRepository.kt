@@ -14,6 +14,8 @@ data class Profile(
     /** "all", "include" or "exclude". */
     val appMode: String = "all",
     val appCount: Int = 0,
+    val serverLocation: String = "",
+    val serverName: String = server,
 )
 
 /** Reads and changes the profiles that [ProfileManager] keeps. */
@@ -27,8 +29,11 @@ class ProfileRepository {
             .sortedBy { it.name.lowercase() }
     }
 
-    fun create(server: String): Profile {
-        val profile = ProfileManager.create(server)
+    fun create(server: String): Profile = create(ProfileServer(Server(server)))
+
+    fun create(server: ProfileServer): Profile {
+        val profile = ProfileManager.create(server.selected.address)
+        ProfileServers.save(profile.mPrefs, server)
         ProfileSettings.applyDefaults(profile.mPrefs)
         val created = profile.toProfile()
         refresh()
@@ -40,11 +45,16 @@ class ProfileRepository {
         refresh()
     }
 
-    private fun VpnProfile.toProfile() = Profile(
-        uuid = uuidString,
-        name = name,
-        server = mPrefs.getString("server_address", "").orEmpty(),
-        appMode = mPrefs.getString("per_app_mode", "all") ?: "all",
-        appCount = mPrefs.getStringSet("per_app_list", emptySet())?.size ?: 0,
-    )
+    private fun VpnProfile.toProfile(): Profile {
+        val server = ProfileServers.read(mPrefs)
+        return Profile(
+            uuid = uuidString,
+            name = name,
+            server = server.selected.address,
+            appMode = mPrefs.getString("per_app_mode", "all") ?: "all",
+            appCount = mPrefs.getStringSet("per_app_list", emptySet())?.size ?: 0,
+            serverLocation = server.location(server.selected).label,
+            serverName = server.selected.name,
+        )
+    }
 }

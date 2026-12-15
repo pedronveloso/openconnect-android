@@ -95,7 +95,12 @@ fun AppNavigation(home: HomeViewModel, modifier: Modifier = Modifier) {
                         val uuid = parts[1]
                         // changes to the list can be applied to this profile's own connection
                         val live = state.connected && state.currentUuid == uuid
-                        ProfileRoute(uuid, onClose = pop, onOpenApps = { open("$APPS/$uuid/$live") })
+                        ProfileRoute(
+                            uuid,
+                            onClose = pop,
+                            onOpenApps = { open("$APPS/$uuid/$live") },
+                            connected = state.busy && state.currentUuid == uuid,
+                        )
                     }
 
                     APPS -> AppsRoute(parts[1], parts[2].toBoolean(), onClose = pop)

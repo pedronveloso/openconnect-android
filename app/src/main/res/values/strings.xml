@@ -37,6 +37,27 @@
     <string name="cannotparsecert">Cannot display certificate information</string>
     <!-- OpenConnect preference strings -->
     <string name="profile_name">Profile name</string>
+    <string name="built_in_providers">Built-in providers</string>
+    <string name="cyberfly" translatable="false">CyberFly</string>
+    <string name="cyberfly_direct" translatable="false">CyberFly (Direct)</string>
+    <string name="import_server_list">Import server list</string>
+    <string name="enter_server_address">Enter server address</string>
+    <string name="choose_server">Choose a server</string>
+    <string name="choose_saved_server">Choose from saved list</string>
+    <string name="edit_server_location">Edit location</string>
+    <string name="server_region">Country or region</string>
+    <string name="server_city">City</string>
+    <string name="server_next_connection">Applies on next connection</string>
+    <string name="location_not_provided">Location not provided</string>
+    <string name="selected_server_missing">Selected server is missing from the updated list</string>
+    <string name="choose_xml_file">Choose XML file</string>
+    <string name="server_list_https_url">HTTPS URL</string>
+    <string name="preview_servers">Preview servers</string>
+    <string name="refresh_server_list">Refresh server list</string>
+    <string name="reimport_server_list">Reimport XML file</string>
+    <string name="server_list_load_failed">Couldn’t load the server list. Check the file or HTTPS URL.</string>
+    <string name="server_list_refresh_failed">Couldn’t refresh the server list. The saved list is still available.</string>
+    <string name="invalid_server_address">Enter a VPN hostname or IP address, with an optional port and group path.</string>
     <string name="server_address">Server address</string>
     <string name="ca_certificate">CA certificate</string>
     <string name="user_certificate">User certificate</string>

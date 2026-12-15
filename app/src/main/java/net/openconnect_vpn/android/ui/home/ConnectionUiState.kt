@@ -19,6 +19,7 @@ sealed interface ConnectionUiState {
         val uploadRate: String,
         val server: String,
         val address: String,
+        val serverLocation: String = "",
     ) : ConnectionUiState
 
     data class Failed(val profileName: String, val reason: String) : ConnectionUiState

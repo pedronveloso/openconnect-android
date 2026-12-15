@@ -2,6 +2,8 @@ package net.openconnect_vpn.android.ui.profile
 
 import androidx.compose.runtime.Immutable
 import net.openconnect_vpn.android.data.ProfileSettings
+import net.openconnect_vpn.android.data.ProfileServer
+import net.openconnect_vpn.android.data.Server
 
 @Immutable
 data class ProfileUiState(
@@ -10,6 +12,8 @@ data class ProfileUiState(
     /** The split tunnel mode and how many apps are listed. */
     val appMode: String = "all",
     val appCount: Int = 0,
+    val server: ProfileServer = ProfileServer(Server(text[ProfileSettings.SERVER].orEmpty())),
+    val connected: Boolean = false,
 ) {
     fun text(key: String): String = text[key].orEmpty()
 

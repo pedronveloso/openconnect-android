@@ -39,6 +39,7 @@ import net.openconnect_vpn.android.ui.components.SectionCard
 import net.openconnect_vpn.android.ui.components.SwitchRow
 import net.openconnect_vpn.android.ui.components.TextSettingRow
 import net.openconnect_vpn.android.ui.home.ConfirmationDialog
+import net.openconnect_vpn.android.ui.server.summary
 import net.openconnect_vpn.android.ui.theme.AppPreviews
 import net.openconnect_vpn.android.ui.theme.AppTheme
 
@@ -52,6 +53,8 @@ interface ProfileActions {
     fun importFile(key: String)
 
     fun removeFile(key: String)
+
+    fun editServer()
 
     fun openApps()
 
@@ -139,13 +142,15 @@ fun ProfileScreen(
 private fun ConnectionSection(state: ProfileUiState, actions: ProfileActions, modifier: Modifier = Modifier) {
     SectionCard(modifier, title = stringResource(R.string.section_connection)) {
         Field(state, actions, ProfileSettings.NAME, R.string.profile_name, required = true)
-        Field(
-            state,
-            actions,
-            ProfileSettings.SERVER,
-            R.string.server_address,
-            required = true,
-            keyboardType = KeyboardType.Uri,
+        val server = state.server
+        NavigationRow(
+            title = stringResource(R.string.server_label),
+            supportingText = buildList {
+                add(server.selected.summary(server.location(server.selected)))
+                if (server.missing) add(stringResource(R.string.selected_server_missing))
+                if (state.connected) add(stringResource(R.string.server_next_connection))
+            }.joinToString("\n"),
+            onClick = actions::editServer,
         )
         Choice(
             state,
@@ -404,6 +409,7 @@ private object NoProfileActions : ProfileActions {
     override fun setSwitch(key: String, on: Boolean) = Unit
     override fun importFile(key: String) = Unit
     override fun removeFile(key: String) = Unit
+    override fun editServer() = Unit
     override fun openApps() = Unit
     override fun forgetSaved() = Unit
     override fun delete() = Unit

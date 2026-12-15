@@ -26,6 +26,9 @@
 
 package net.openconnect_vpn.android.core;
 
+import net.openconnect_vpn.android.data.ProfileServers;
+import net.openconnect_vpn.android.data.ServerSession;
+
 import java.util.List;
 
 import android.Manifest.permission;
@@ -73,6 +76,7 @@ public class OpenVpnService extends VpnService {
 	public VpnProfile profile;
 	public LibOpenConnect.IPInfo ipInfo;
 	public String serverName;
+	public volatile ServerSession sessionServer;
 	public Date startTime;
 	/* why the last connection attempt failed, or null; static because the service is
 	 * recreated between screens when nothing is connected */
@@ -354,7 +358,8 @@ public class OpenVpnService extends VpnService {
 		// stopSelfResult(previous_startId) will not
 		mStartId = startId;
 
-        mVPN = new OpenConnectManagementThread(getApplicationContext(), profile, this);
+        sessionServer = ProfileServers.session(profile.mPrefs);
+        mVPN = new OpenConnectManagementThread(getApplicationContext(), profile, this, sessionServer);
         mVPNThread = new Thread(mVPN, "OpenVPNManagementThread");
         mVPNThread.start();
 
