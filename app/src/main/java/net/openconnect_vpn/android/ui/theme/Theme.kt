@@ -7,10 +7,13 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
+// travels with the Material colour scheme, which has no slots for these
+@Suppress("ComposeCompositionLocalUsage")
 private val LocalStatusColors = staticCompositionLocalOf { LightStatusColors }
 
 private val AppShapes = Shapes(
@@ -33,7 +36,7 @@ private val AppTypography = Typography().run {
 
 object AppTheme {
     val statusColors: StatusColors
-        @Composable get() = LocalStatusColors.current
+        @Composable @ReadOnlyComposable get() = LocalStatusColors.current
 }
 
 @Composable

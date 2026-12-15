@@ -18,6 +18,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -226,6 +227,7 @@ private fun HomeTopBar(actions: HomeActions, onAdd: () -> Unit, modifier: Modifi
 }
 
 @Composable
+@ReadOnlyComposable
 private fun appsSummary(profile: Profile): String = when {
     profile.appMode == "include" ->
         pluralStringResource(R.plurals.apps_only, profile.appCount, profile.appCount)

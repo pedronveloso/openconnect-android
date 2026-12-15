@@ -15,7 +15,6 @@ import android.os.Build;
 import android.content.Intent;
 import android.app.PendingIntent;
 import android.annotation.SuppressLint;
-import android.annotation.TargetApi;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
 import android.util.Log;
@@ -28,7 +27,6 @@ import net.openconnect_vpn.android.core.VPNConnector;
  * @date 2019-6-2 18:33
  * @description
  */
-@TargetApi(24)
 public class QSTileService extends TileService {
 
     private static final String TAG = QSTileService.class.getName();

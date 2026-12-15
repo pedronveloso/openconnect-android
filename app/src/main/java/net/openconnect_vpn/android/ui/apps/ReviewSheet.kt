@@ -43,7 +43,7 @@ fun ReviewContent(
                 style = MaterialTheme.typography.titleLarge,
             )
             Text(
-                stringResource(R.string.apps_review_count, count, review.apps.size),
+                pluralStringResource(R.plurals.apps_review_count, review.apps.size, count, review.apps.size),
                 style = MaterialTheme.typography.bodyMedium,
             )
             if (review.notInstalled > 0) {

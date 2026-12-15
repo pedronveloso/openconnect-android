@@ -35,6 +35,7 @@ import java.util.UUID;
 
 import net.openconnect_vpn.android.VpnProfile;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -160,6 +161,7 @@ public class ProfileManager {
 		}
 	}
 
+	@SuppressLint("ApplySharedPref")
 	public synchronized static VpnProfile create(String hostname) {
 		String profName;
 

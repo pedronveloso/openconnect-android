@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -322,10 +323,12 @@ private fun LocationEditor(current: ProfileServer, onChoose: (ProfileServer) -> 
 }
 
 @Composable
+@ReadOnlyComposable
 internal fun Server.summary(location: ServerLocation): String =
     if (name == address) details(location) else name + "\n" + details(location)
 
 @Composable
+@ReadOnlyComposable
 private fun Server.details(location: ServerLocation): String =
     address + "\n" + location.label.ifBlank { stringResource(R.string.location_not_provided) }
 

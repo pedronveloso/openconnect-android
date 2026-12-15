@@ -169,7 +169,10 @@
     <string name="apps_clear">Clear selection</string>
     <string name="apps_review_chinese">Chinese apps found</string>
     <string name="apps_review_import">Apps in the file</string>
-    <string name="apps_review_count">%1$d of %2$d ticked</string>
+    <plurals name="apps_review_count">
+        <item quantity="one">%1$d of %2$d ticked</item>
+        <item quantity="other">%1$d of %2$d ticked</item>
+    </plurals>
     <string name="apps_replace">Replace</string>
     <string name="apps_add">Add %d</string>
     <string name="apps_global">Global app</string>
