@@ -50,6 +50,7 @@ import android.preference.PreferenceManager;
 import android.util.Log;
 import net.openconnect_vpn.android.MainActivity;
 import net.openconnect_vpn.android.R;
+import net.openconnect_vpn.android.data.Prompts;
 import net.openconnect_vpn.android.VpnProfile;
 import net.openconnect_vpn.android.api.GrantPermissionsActivity;
 
@@ -224,6 +225,8 @@ public class OpenVpnService extends VpnService {
 	}
 
 	private void killVPNThread(boolean joinThread) {
+		/* a form this connection was waiting on can no longer be answered */
+		Prompts.clear();
 		if (doStopVPN() && joinThread) {
 			try {
 				mVPNThread.join(1000);

@@ -459,7 +459,10 @@ public class AuthFormHandler extends UserDialog implements LoginResponder {
 	@Override
 	public void onStop(Context context) {
 		super.onStop(context);
-		Prompts.clear();
+		/*
+		 * The form stays on screen. A password manager opens its own window over the
+		 * app and then fills the boxes it saw before, so they must not be made anew.
+		 */
 	}
 
 	@Override

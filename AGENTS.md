@@ -83,6 +83,9 @@ shows how the real Cisco server behaves.
 
 ## Behaviour to preserve
 
+- The login form keeps its fields while the app is in the background. Password
+  managers fill the fields they saw before opening their own window.
+
 - Changing the per-app list while connected pauses the OpenConnect mainloop,
   establishes a new tun device, hands it to the library and only then closes the
   old one. The session resumes without a new login.
