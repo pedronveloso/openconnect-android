@@ -166,6 +166,7 @@ internal fun ServerSheet(
                     BuiltInProvider.entries.forEach { provider ->
                         NavigationRow(
                             title = stringResource(provider.title),
+                            supportingText = stringResource(provider.route),
                             onClick = { load(read = { ServerListLoader.bundled(context, provider) }) },
                         )
                     }
@@ -207,7 +208,10 @@ internal fun ServerSheet(
                     val provider = if (list.source.kind == ServerListSource.BUILT_IN) {
                         BuiltInProvider.valueOf(list.source.reference)
                     } else null
-                    provider?.let { Text(stringResource(it.title)) }
+                    provider?.let {
+                        Text(stringResource(it.title))
+                        Text(stringResource(it.route), style = MaterialTheme.typography.bodySmall)
+                    }
                     if (savedList && current?.missing == true) Text(stringResource(R.string.selected_server_missing))
                     if (list.source.canRefresh) {
                         TextButton(enabled = !loading, onClick = {
@@ -328,4 +332,10 @@ private fun Server.details(location: ServerLocation): String =
 private val BuiltInProvider.title: Int get() = when (this) {
     BuiltInProvider.CYBERFLY -> R.string.cyberfly
     BuiltInProvider.CYBERFLY_DIRECT -> R.string.cyberfly_direct
+}
+
+/** How a provider's servers are reached, to tell the lists apart when choosing. */
+private val BuiltInProvider.route: Int get() = when (this) {
+    BuiltInProvider.CYBERFLY -> R.string.cyberfly_route
+    BuiltInProvider.CYBERFLY_DIRECT -> R.string.cyberfly_direct_route
 }

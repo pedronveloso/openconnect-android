@@ -40,6 +40,8 @@
     <string name="built_in_providers">Built-in providers</string>
     <string name="cyberfly" translatable="false">CyberFly</string>
     <string name="cyberfly_direct" translatable="false">CyberFly (Direct)</string>
+    <string name="cyberfly_route">Uses a relay. Preferred from within China.</string>
+    <string name="cyberfly_direct_route">No relay. Usually faster outside China.</string>
     <string name="import_server_list">Import server list</string>
     <string name="enter_server_address">Enter server address</string>
     <string name="choose_server">Choose a server</string>
