@@ -37,7 +37,7 @@ public class DeviceStateReceiver extends BroadcastReceiver {
 
 	public static final String TAG = "OpenConnect";
 
-	public static final String PREF_CHANGED = "net.openconnect_vpn.android.PREF_CHANGED";
+	public static final String PREF_CHANGED = "com.pnvdigital.tunnel.PREF_CHANGED";
 
     private OpenVPNManagement mManagement;
 

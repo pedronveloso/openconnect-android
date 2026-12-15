@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
-        <!-- Shows the design system on a device: adb shell am start -n net.openconnect_vpn.android/.ui.gallery.GalleryActivity -->
+        <!-- adb shell am start -n com.pnvdigital.tunnel/net.openconnect_vpn.android.ui.gallery.GalleryActivity -->
         <activity
             android:name=".ui.gallery.GalleryActivity"
             android:exported="true"

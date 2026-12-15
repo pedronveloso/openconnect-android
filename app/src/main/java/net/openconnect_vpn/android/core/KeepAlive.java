@@ -45,7 +45,7 @@ public class KeepAlive extends BroadcastReceiver {
 
 	public static final String TAG = "OpenConnect";
 
-	public static final String ACTION_KEEPALIVE_ALARM = "net.openconnect_vpn.android.KEEPALIVE_ALARM";
+	public static final String ACTION_KEEPALIVE_ALARM = "com.pnvdigital.tunnel.KEEPALIVE_ALARM";
 
 	private boolean mConnectionActive;
 
@@ -209,7 +209,7 @@ public class KeepAlive extends BroadcastReceiver {
 	}
 
 	private void scheduleNext(Context context, int delayMs) {
-		Intent intent = new Intent("net.openconnect_vpn.android.KEEPALIVE_ALARM");
+		Intent intent = new Intent(ACTION_KEEPALIVE_ALARM).setPackage(context.getPackageName());
 		mPendingIntent = PendingIntent.getBroadcast(context, 0, intent,
 				PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 

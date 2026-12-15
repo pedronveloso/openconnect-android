@@ -1,7 +1,6 @@
 package net.openconnect_vpn.android.ui.about
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -23,7 +22,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -53,13 +52,12 @@ fun AboutScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // the launcher icon's two layers: its foreground is white and needs the colour behind it
             Image(
-                painterResource(R.drawable.ic_launcher_foreground),
+                painterResource(R.drawable.pnv_tunnel_icon),
                 contentDescription = null,
                 Modifier
                     .size(96.dp)
-                    .background(colorResource(R.color.ic_launcher_background), CircleShape),
+                    .clip(CircleShape),
             )
             Text(stringResource(R.string.app), style = MaterialTheme.typography.headlineMedium)
             Text(

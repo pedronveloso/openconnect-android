@@ -1,4 +1,4 @@
-# OpenConnect for Android (personal fork)
+# PNV Tunnel for Android
 
 A personal fork of [ics-openconnect](https://gitlab.com/openconnect/ics-openconnect),
 an Android VPN client built on [OpenConnect](https://www.infradead.org/openconnect/).
@@ -48,7 +48,12 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 For a signed release build, create `app/release.properties` (ignored by git) with
 the keys `path`, `alias` and `password`, then run `./gradlew assembleRelease`.
-An update only installs over an existing app if it is signed with the same key.
+Updates to PNV Tunnel require the same application ID and signing key.
+
+Android installs PNV Tunnel (`com.pnvdigital.tunnel`) alongside the older
+OpenConnect app (`net.openconnect_vpn.android`). The older app keeps its profiles
+and settings. Create or configure your profiles in PNV Tunnel and grant it VPN
+permission when you first connect.
 
 ## Testing
 

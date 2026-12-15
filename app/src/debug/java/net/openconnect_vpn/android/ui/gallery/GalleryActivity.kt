@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,21 +12,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.ScaleFactor
-import androidx.compose.ui.res.colorResource
 import net.openconnect_vpn.android.R
 import net.openconnect_vpn.android.ui.components.EmptyState
 import net.openconnect_vpn.android.ui.components.NavigationRow
@@ -68,17 +65,17 @@ private fun Gallery(page: Int, modifier: Modifier = Modifier) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Image(
-                            painterResource(R.drawable.ic_launcher_foreground),
+                            painterResource(R.drawable.pnv_tunnel_icon),
                             contentDescription = null,
                             modifier = Modifier
                                 .size(72.dp)
-                                .background(colorResource(R.color.ic_launcher_background), CircleShape),
-                            contentScale = object : ContentScale {
-                                override fun computeScaleFactor(srcSize: Size, dstSize: Size) =
-                                    ContentScale.Fit.computeScaleFactor(srcSize, dstSize).let { ScaleFactor(it.scaleX * 1.5f, it.scaleY * 1.5f) }
-                            },
+                                .clip(CircleShape),
                         )
-                        Text("OpenConnect", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(start = 16.dp))
+                        Text(
+                            stringResource(R.string.app),
+                            style = MaterialTheme.typography.headlineSmall,
+                            modifier = Modifier.padding(start = 16.dp),
+                        )
                     }
                 }
                 items(2) { StatusCard(states[it], {}, {}, {}) }

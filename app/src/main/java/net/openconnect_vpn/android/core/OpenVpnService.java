@@ -69,7 +69,7 @@ public class OpenVpnService extends VpnService {
 	public static final String START_SERVICE_STICKY = "net.openconnect_vpn.android.START_SERVICE_STICKY";
 	public static final String ALWAYS_SHOW_NOTIFICATION = "net.openconnect_vpn.android.NOTIFICATION_ALWAYS_VISIBLE";
 
-	public static final String ACTION_VPN_STATUS = "net.openconnect_vpn.android.VPN_STATUS";
+	public static final String ACTION_VPN_STATUS = "com.pnvdigital.tunnel.VPN_STATUS";
 	public static final String EXTRA_CONNECTION_STATE = "net.openconnect_vpn.android.connectionState";
 	public static final String EXTRA_UUID = "net.openconnect_vpn.android.UUID";
 
@@ -446,7 +446,7 @@ public class OpenVpnService extends VpnService {
 			Notification.Builder builder = new Notification.Builder(this, NOTIFICATION_CHANNEL_ID)
 		            .setSmallIcon(R.drawable.ic_stat_vpn)
 		            .setContentTitle(getString(R.string.notification_input_needed))
-		            .setContentText(getString(R.string.notification_touch_here))
+		            .setContentText(getString(R.string.notification_touch_here, getString(R.string.app)))
 		            .setContentIntent(getMainActivityIntent());
 
             NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
@@ -510,7 +510,7 @@ public class OpenVpnService extends VpnService {
 		mHandler.post(new Runnable() {
 			@Override
 			public void run() {
-				Intent vpnstatus = new Intent(ACTION_VPN_STATUS);
+				Intent vpnstatus = new Intent(ACTION_VPN_STATUS).setPackage(getPackageName());
 				vpnstatus.putExtra(EXTRA_CONNECTION_STATE, mConnectionState);
 				vpnstatus.putExtra(EXTRA_UUID, mUUID);
 				sendBroadcast(vpnstatus, permission.ACCESS_NETWORK_STATE);

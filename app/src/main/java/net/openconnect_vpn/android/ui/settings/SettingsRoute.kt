@@ -76,7 +76,7 @@ fun SettingsRoute(
                 prefs.edit(commit = true) { putBoolean(key, on) }
                 state = read(context, prefs)
                 context.sendBroadcast(
-                    Intent(DeviceStateReceiver.PREF_CHANGED),
+                    Intent(DeviceStateReceiver.PREF_CHANGED).setPackage(context.packageName),
                     Manifest.permission.ACCESS_NETWORK_STATE,
                 )
             }
