@@ -6,8 +6,9 @@ owner's phone only.
 
 ## Git
 
-- Commit locally, signed off (`git commit -s`). **Never push**, and don't open
-  merge or pull requests.
+- Sign off commits (`git commit -s`). Use
+  [pedronveloso/openconnect-android](https://github.com/pedronveloso/openconnect-android)
+  for pushes and pull requests requested by the owner.
 - `.gitlab-ci.yml` and `metadata/` are upstream's and still name older versions.
   This file and `README.md` are current for the fork.
 
