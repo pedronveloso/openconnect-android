@@ -17,6 +17,11 @@ It is not an official release, and is not published in any app store.
   This fork is only used with Cisco servers.
 - Split tunneling per app: chosen apps go around the VPN, or only chosen apps use
   it. The list can be changed while connected, without logging in again.
+- Direct websites (Android 13+): listed sites, and optionally mainland China's address
+  ranges, bypass the VPN while the rest of a browser's traffic uses it. Sites are
+  turned into addresses when the VPN connects, so a site that moves, or a browser
+  with its own secure DNS, can still go through the VPN. A test page shows which way
+  a site went.
 - Server lists: built in, or imported, with a server chosen per profile.
 - Login on the home screen, which password managers can fill.
 - Client certificates, TOTP software tokens and batch mode.
