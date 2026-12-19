@@ -27,6 +27,13 @@ object ProfileSettings {
     const val CSD_WRAPPER = "custom_csd_wrapper"
     const val ROUTES = "split_tunnel_mode"
     const val ROUTE_NETWORKS = "split_tunnel_networks"
+    const val DIRECT_SITES = "direct_sites"
+    const val DIRECT_BUNDLED = "direct_sites_bundled"
+    const val DIRECT_CHINA_RANGES = "direct_china_ranges"
+    const val DIRECT_LIST = "direct_sites_list"
+
+    /** The addresses the sites resolved to, one range per line. The connection reads this, it does not look names up. */
+    const val DIRECT_RESOLVED = "direct_sites_resolved"
 
     /** Text settings. The server and the name are given when a profile is made. */
     val textDefaults: Map<String, String> = mapOf(
@@ -44,6 +51,8 @@ object ProfileSettings {
         CSD_WRAPPER to "",
         ROUTES to "auto",
         ROUTE_NETWORKS to "",
+        DIRECT_LIST to "",
+        DIRECT_RESOLVED to "",
     )
 
     val switchDefaults: Map<String, Boolean> = mapOf(
@@ -53,6 +62,9 @@ object ProfileSettings {
         NO_XML_POST to false,
         DPD_OVERRIDE to false,
         USER_AGENT_OVERRIDE to false,
+        DIRECT_SITES to false,
+        DIRECT_BUNDLED to true,
+        DIRECT_CHINA_RANGES to false,
     )
 
     /**
