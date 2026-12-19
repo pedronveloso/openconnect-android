@@ -30,6 +30,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
+import java.net.InetAddress;
 import java.security.MessageDigest;
 import java.text.DateFormat;
 import java.util.ArrayList;
@@ -44,6 +45,7 @@ import java.util.regex.Pattern;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.net.IpPrefix;
 import android.net.VpnService;
 import android.os.Build;
 import android.os.ParcelFileDescriptor;
@@ -55,6 +57,10 @@ import org.infradead.libopenconnect.LibOpenConnect;
 import net.openconnect_vpn.android.AuthFormHandler;
 import net.openconnect_vpn.android.R;
 import net.openconnect_vpn.android.VpnProfile;
+import net.openconnect_vpn.android.data.Cidr;
+import net.openconnect_vpn.android.data.DirectDomains;
+import net.openconnect_vpn.android.data.DirectRoutes;
+import net.openconnect_vpn.android.data.DirectSites;
 import net.openconnect_vpn.android.data.TwoStepLogin;
 import net.openconnect_vpn.android.data.ServerSession;
 
@@ -90,6 +96,10 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 	private boolean mRequestPause;
 	private boolean mRequestDisconnect;
 	private boolean mRequestNewTunnel;
+	/* direct websites: look the names up again on the next build; leave the ranges out; how many were */
+	private boolean mResolveDirect = true;
+	private boolean mSkipDirect;
+	private int mDirectExcluded;
 	private Object mMainloopLock = new Object();
 
     public OpenConnectManagementThread(Context context, VpnProfile profile, OpenVpnService openVpnService, ServerSession server) {
@@ -597,6 +607,67 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 		}
 	}
 
+	/*
+	 * Direct websites.  When the tunnel takes everything, the ranges of the listed
+	 * sites (and optionally mainland China) are left out of it.  Names are looked up
+	 * on the network under the VPN, here, on the connection thread.  A failure
+	 * leaves the tunnel as it was.
+	 */
+	private void addDirectRoutes(VpnService.Builder b, LibOpenConnect.IPInfo ip, ArrayList<String> subnets,
+			ArrayList<String> dns) {
+		mDirectExcluded = 0;
+		if (!getBoolPref("direct_sites") || mSkipDirect) {
+			return;
+		}
+		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+			log("Direct websites: needs Android 13 or newer");
+			return;
+		}
+		boolean ip4def = true, ip6def = true;
+		for (String s : subnets) {
+			if (s.contains(":")) {
+				ip6def = false;
+			} else {
+				ip4def = false;
+			}
+		}
+		boolean ipv4 = ip4def && ip.addr != null;
+		boolean ipv6 = ip6def && ip.netmask6 != null;
+		if (!ipv4 && !ipv6) {
+			log("Direct websites: the server sends its own routes, so nothing to leave out");
+			return;
+		}
+
+		DirectRoutes direct;
+		try {
+			direct = DirectSites.routes(mContext, mPrefs, dns, ipv6, mResolveDirect);
+		} catch (Exception e) {
+			log("Direct websites: " + e.getLocalizedMessage());
+			return;
+		}
+		if (direct == null) {
+			return;
+		}
+		int excluded = 0;
+		for (Cidr range : direct.getRanges()) {
+			if ((range.getIpv6() && !ipv6) || (!range.getIpv6() && !ipv4)) {
+				continue;
+			}
+			try {
+				byte[] address = DirectDomains.INSTANCE.literal(range.getAddress());
+				b.excludeRoute(new IpPrefix(InetAddress.getByAddress(address), range.getLength()));
+				excluded++;
+			} catch (Exception e) {
+				log("Direct websites: skipping '" + range + "'");
+			}
+		}
+		mResolveDirect = false;
+		mDirectExcluded = excluded;
+		log("Direct websites: " + excluded + " ranges left out (" + direct.getChinaCount()
+				+ " China, " + direct.getAddressCount() + " addresses of " + direct.getHostCount() + " sites"
+				+ (direct.getDroppedCount() > 0 ? ", " + direct.getDroppedCount() + " kept in for DNS" : "") + ")");
+	}
+
 	private void setIPInfo(VpnService.Builder b) {
 		LibOpenConnect.IPInfo ip = mOC.getIPInfo();
 		CIDRIP cdr;
@@ -644,6 +715,12 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 			addDefaultRoutes(b, ip, subnets);
 		}
 		addSubnetRoutes(b, ip, subnets);
+		if (!getStringPref("split_tunnel_mode").equals("on_vpn_dns")
+				&& !getStringPref("split_tunnel_mode").equals("on_uplink_dns")) {
+			addDirectRoutes(b, ip, subnets, dns);
+		} else if (getBoolPref("direct_sites")) {
+			log("Direct websites: not used with these routes");
+		}
 
 		/* DNS */
 
@@ -869,9 +946,12 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 			pfd = b.establish();
 		} catch (Exception e) {
 			log("Exception during establish(): " + e.getLocalizedMessage());
-			return null;
+			return establishWithoutDirect();
 		}
 
+		if (pfd == null && mDirectExcluded > 0) {
+			return establishWithoutDirect();
+		}
 		if (pfd == null || mOC.setupTunFD(pfd.getFd()) != 0) {
 			log("Error setting up tunnel fd");
 			errorAlert();
@@ -881,6 +961,21 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 			return null;
 		}
 		return pfd;
+	}
+
+	/* Too many routes can make establish() fail: try once more with none left out. */
+	private ParcelFileDescriptor establishWithoutDirect() {
+		if (mDirectExcluded == 0 || mSkipDirect) {
+			return null;
+		}
+		log("Direct websites: the tunnel could not be set up with them; trying without");
+		mSkipDirect = true;
+		try {
+			VpnService.Builder b = newTunnelBuilder();
+			return b == null ? null : establishTunnel(b);
+		} finally {
+			mSkipDirect = false;
+		}
 	}
 
 	private void closeTunnel(ParcelFileDescriptor pfd) {
@@ -893,6 +988,17 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 	/* Rebuild the tunnel so that changed per-app settings take effect. */
 	public void applyAppFilter() {
 		log("Per-app VPN: applying changes");
+		rebuildTunnel();
+	}
+
+	/* The same, for changed direct websites. */
+	public void applyDirectSites() {
+		log("Direct websites: applying changes");
+		mResolveDirect = true;
+		rebuildTunnel();
+	}
+
+	private void rebuildTunnel() {
 		synchronized (mMainloopLock) {
 			if (!mRequestDisconnect && mOC != null) {
 				mRequestNewTunnel = true;

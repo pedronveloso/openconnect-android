@@ -647,6 +647,12 @@ public class OpenVpnService extends VpnService {
 		}
 	}
 
+	public void applyDirectSites() {
+		if (mVPN != null && mConnectionState == OpenConnectManagementThread.STATE_CONNECTED) {
+			mVPN.applyDirectSites();
+		}
+	}
+
 	public void startReconnectActivity(Context context) {
 		context.startActivity(getReconnectIntent(context));
 	}
