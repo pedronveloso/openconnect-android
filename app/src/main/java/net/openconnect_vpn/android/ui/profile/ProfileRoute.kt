@@ -24,6 +24,7 @@ fun ProfileRoute(
     uuid: String,
     onClose: () -> Unit,
     onOpenApps: () -> Unit,
+    onOpenDirect: () -> Unit,
     modifier: Modifier = Modifier,
     connected: Boolean = false,
     application: Application = LocalContext.current.applicationContext as Application,
@@ -53,7 +54,7 @@ fun ProfileRoute(
     }
 
     var editingServer by rememberSaveable { mutableStateOf(false) }
-    val actions = remember(viewModel, picker, onClose, onOpenApps) {
+    val actions = remember(viewModel, picker, onClose, onOpenApps, onOpenDirect) {
         object : ProfileActions {
             override fun back() = onClose()
             override fun setText(key: String, value: String) = viewModel.setText(key, value)
@@ -65,6 +66,7 @@ fun ProfileRoute(
 
             override fun removeFile(key: String) = viewModel.removeFile(key)
             override fun openApps() = onOpenApps()
+            override fun openDirect() = onOpenDirect()
             override fun editServer() { editingServer = true }
             override fun forgetSaved() = viewModel.forgetSaved()
             override fun delete() {

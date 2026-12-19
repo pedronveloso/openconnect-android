@@ -36,7 +36,7 @@ class ProfileRouteTest {
     }
 
     private fun open() = compose.setContent {
-        AppTheme { ProfileRoute(profile.uuid, onClose = { closed = true }, onOpenApps = {}) }
+        AppTheme { ProfileRoute(profile.uuid, onClose = { closed = true }, onOpenApps = {}, onOpenDirect = {}) }
     }
 
     @Test

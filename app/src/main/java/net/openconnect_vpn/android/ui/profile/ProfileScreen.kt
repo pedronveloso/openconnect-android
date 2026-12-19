@@ -58,6 +58,8 @@ interface ProfileActions {
 
     fun openApps()
 
+    fun openDirect()
+
     fun forgetSaved()
 
     fun delete()
@@ -225,6 +227,17 @@ private fun RoutingSection(state: ProfileUiState, actions: ProfileActions, modif
                 else -> stringResource(R.string.apps_summary_all)
             },
             onClick = actions::openApps,
+        )
+        NavigationRow(
+            title = stringResource(R.string.direct_title),
+            supportingText = stringResource(
+                when {
+                    !state.isOn(ProfileSettings.DIRECT_SITES) -> R.string.direct_summary_off
+                    state.isOn(ProfileSettings.DIRECT_CHINA_RANGES) -> R.string.direct_summary_china
+                    else -> R.string.direct_summary_sites
+                },
+            ),
+            onClick = actions::openDirect,
         )
         Choice(
             state,
@@ -411,6 +424,7 @@ private object NoProfileActions : ProfileActions {
     override fun removeFile(key: String) = Unit
     override fun editServer() = Unit
     override fun openApps() = Unit
+    override fun openDirect() = Unit
     override fun forgetSaved() = Unit
     override fun delete() = Unit
 }

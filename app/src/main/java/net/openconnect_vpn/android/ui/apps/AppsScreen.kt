@@ -385,7 +385,7 @@ private fun AppsMenu(state: AppsUiState, actions: AppsActions, modifier: Modifie
 }
 
 @Composable
-private fun ApplyBar(enabled: Boolean, onApply: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ApplyBar(enabled: Boolean, onApply: () -> Unit, modifier: Modifier = Modifier) {
     Surface(tonalElevation = 3.dp, modifier = modifier.fillMaxWidth()) {
         Row(
             Modifier
