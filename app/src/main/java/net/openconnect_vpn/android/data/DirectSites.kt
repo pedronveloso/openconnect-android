@@ -27,6 +27,7 @@ class DirectRoutes(
 object DirectSites {
     private const val LOOKUP_SECONDS = 8L
     private const val LOOKUP_THREADS = 8
+    private const val PROBE_HOSTS = 3
 
     /** The sites in use: the bundled list, if on, then the profile's own. */
     fun hosts(context: Context, prefs: SharedPreferences): List<String> {
@@ -87,7 +88,7 @@ object DirectSites {
     /** Single-address ranges, public ones only, at most [DirectDomains.MAX_RESOLVED_ADDRESSES]. */
     fun resolve(context: Context, hosts: List<String>): List<Cidr> {
         // never through the VPN: its resolver would give the answers of the far end
-        val network = underlyingNetwork(context) ?: return emptyList()
+        val network = resolvingNetwork(context, hosts.take(PROBE_HOSTS)) ?: return emptyList()
         val names = hosts.flatMap { if (it.startsWith("www.")) listOf(it) else listOf(it, "www.$it") }.distinct()
         val pool = Executors.newFixedThreadPool(LOOKUP_THREADS)
         try {
@@ -115,17 +116,43 @@ object DirectSites {
         return addresses.mapNotNull { DirectDomains.hostRoute(it.address) }
     }
 
-    /** A connected network that is not a VPN, or null if there is none. */
-    private fun underlyingNetwork(context: Context): Network? {
-        val manager = context.getSystemService(ConnectivityManager::class.java) ?: return null
-        val candidates = manager.allNetworks.mapNotNull { network ->
+    /**
+     * The network to look names up on: one that is not a VPN and answers a lookup of
+     * one of the [probes]. A phone can have Wi-Fi and cellular up together, and the one that comes
+     * first is not always the one with working DNS, so each is tried in turn.
+     */
+    private fun resolvingNetwork(context: Context, probes: List<String>): Network? =
+        candidateNetworks(context).firstOrNull { network ->
+            probes.any { probe ->
+                try {
+                    network.getAllByName(probe).isNotEmpty()
+                } catch (_: Exception) {
+                    false
+                }
+            }
+        }
+
+    /** Connected networks that are not a VPN, the likeliest default first. */
+    private fun candidateNetworks(context: Context): List<Network> {
+        val manager = context.getSystemService(ConnectivityManager::class.java) ?: return emptyList()
+        val found = manager.allNetworks.mapNotNull { network ->
             manager.getNetworkCapabilities(network)?.takeIf {
                 it.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
                     !it.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
             }?.let { network to it }
         }
-        // one the system has checked reaches the internet comes first
-        return (candidates.firstOrNull { it.second.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) }
-            ?: candidates.firstOrNull())?.first
+        // the default network, while the VPN is not up yet; then a checked one, wired or Wi-Fi before cellular
+        val default = manager.activeNetwork
+        return found.sortedBy { (network, caps) ->
+            when {
+                network == default -> 0
+                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) -> when {
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> 1
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> 2
+                    else -> 3
+                }
+                else -> 4
+            }
+        }.map { it.first }
     }
 }

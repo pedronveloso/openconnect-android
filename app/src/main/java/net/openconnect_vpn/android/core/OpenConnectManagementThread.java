@@ -666,6 +666,9 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 		log("Direct websites: " + excluded + " ranges left out (" + direct.getChinaCount()
 				+ " China, " + direct.getAddressCount() + " addresses of " + direct.getHostCount() + " sites"
 				+ (direct.getDroppedCount() > 0 ? ", " + direct.getDroppedCount() + " kept in for DNS" : "") + ")");
+		if (direct.getHostCount() > 0 && direct.getAddressCount() == 0) {
+			log("Direct websites: no addresses found for the listed sites; no network outside the VPN answered");
+		}
 	}
 
 	private void setIPInfo(VpnService.Builder b) {
