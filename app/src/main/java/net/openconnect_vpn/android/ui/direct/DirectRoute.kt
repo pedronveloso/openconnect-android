@@ -19,6 +19,7 @@ fun DirectRoute(
     uuid: String,
     live: Boolean,
     onClose: () -> Unit,
+    onOpenTest: () -> Unit,
     modifier: Modifier = Modifier,
     application: Application = LocalContext.current.applicationContext as Application,
     viewModel: DirectViewModel = viewModel(key = "direct-$uuid-$live") { DirectViewModel(application, uuid, live) },
@@ -34,7 +35,7 @@ fun DirectRoute(
         }
     }
 
-    val actions = remember(viewModel, onClose) {
+    val actions = remember(viewModel, onClose, onOpenTest) {
         object : DirectActions {
             override fun back() = onClose()
             override fun setEnabled(on: Boolean) = viewModel.setEnabled(on)
@@ -44,6 +45,7 @@ fun DirectRoute(
             override fun add() = viewModel.add()
             override fun remove(host: String) = viewModel.remove(host)
             override fun refreshChina() = viewModel.refreshChina()
+            override fun openTest() = onOpenTest()
             override fun apply() {
                 viewModel.apply()
                 onClose()

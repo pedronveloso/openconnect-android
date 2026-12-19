@@ -20,6 +20,7 @@ import net.openconnect_vpn.android.ui.about.AboutScreen
 import net.openconnect_vpn.android.ui.about.DisclosuresScreen
 import net.openconnect_vpn.android.ui.apps.AppsRoute
 import net.openconnect_vpn.android.ui.direct.DirectRoute
+import net.openconnect_vpn.android.ui.direct.RouteTestRoute
 import net.openconnect_vpn.android.ui.home.HomeRoute
 import net.openconnect_vpn.android.ui.home.HomeViewModel
 import net.openconnect_vpn.android.ui.log.LogRoute
@@ -29,6 +30,7 @@ import net.openconnect_vpn.android.ui.settings.SettingsRoute
 private const val HOME = "home"
 private const val APPS = "apps"
 private const val DIRECT = "direct"
+private const val ROUTE_TEST = "route-test"
 private const val LOG = "log"
 private const val PROFILE = "profile"
 private const val SETTINGS = "settings"
@@ -109,7 +111,14 @@ fun AppNavigation(home: HomeViewModel, modifier: Modifier = Modifier) {
 
                     APPS -> AppsRoute(parts[1], parts[2].toBoolean(), onClose = pop)
 
-                    DIRECT -> DirectRoute(parts[1], parts[2].toBoolean(), onClose = pop)
+                    DIRECT -> DirectRoute(
+                        parts[1],
+                        parts[2].toBoolean(),
+                        onClose = pop,
+                        onOpenTest = { open("$ROUTE_TEST/${parts[1]}") },
+                    )
+
+                    ROUTE_TEST -> RouteTestRoute(parts[1], onClose = pop)
                 }
             }
         },

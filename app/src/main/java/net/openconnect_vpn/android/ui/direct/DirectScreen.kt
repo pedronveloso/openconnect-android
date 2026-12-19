@@ -39,6 +39,7 @@ import java.text.DateFormat
 import java.util.Date
 import net.openconnect_vpn.android.R
 import net.openconnect_vpn.android.ui.apps.ApplyBar
+import net.openconnect_vpn.android.ui.components.NavigationRow
 import net.openconnect_vpn.android.ui.components.SectionCard
 import net.openconnect_vpn.android.ui.components.SwitchRow
 import net.openconnect_vpn.android.ui.theme.AppPreviews
@@ -62,6 +63,8 @@ interface DirectActions {
     fun refreshChina()
 
     fun apply()
+
+    fun openTest()
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -129,6 +132,13 @@ fun DirectScreen(
                 )
                 AddField(state, actions)
                 state.own.forEach { host -> HostRow(host, onRemove = { actions.remove(host) }) }
+            }
+            SectionCard {
+                NavigationRow(
+                    title = stringResource(R.string.direct_test),
+                    supportingText = stringResource(R.string.direct_test_summary),
+                    onClick = actions::openTest,
+                )
             }
             Text(
                 stringResource(R.string.direct_dns_note),
@@ -247,4 +257,5 @@ private object NoActions : DirectActions {
     override fun remove(host: String) = Unit
     override fun refreshChina() = Unit
     override fun apply() = Unit
+    override fun openTest() = Unit
 }
