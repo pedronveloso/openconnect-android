@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -36,7 +37,8 @@ class HomeScreenTest {
         override fun addProfile(server: ProfileServer) { calls += "add ${server.selected.address}" }
         override fun editProfile(profile: Profile) { calls += "edit" }
         override fun deleteProfile(uuid: String) { calls += "delete $uuid" }
-        override fun openApps() { calls += "apps" }
+        override fun openApps(uuid: String) { calls += "apps $uuid" }
+        override fun openDirect(uuid: String) { calls += "direct $uuid" }
         override fun openLog() { calls += "log" }
         override fun openSettings() { calls += "settings" }
         override fun openAbout() { calls += "about" }
@@ -59,6 +61,16 @@ class HomeScreenTest {
         show(HomeUiState(ConnectionUiState.Disconnected("Work"), profiles, "a"))
         compose.onNodeWithText("Connect").performClick()
         assertEquals(listOf("connect a"), calls)
+    }
+
+    @Test
+    fun eachProfileHasItsOwnShortcuts() {
+        show(HomeUiState(ConnectionUiState.Disconnected("Work"), profiles, "a"))
+        compose.onNodeWithText("Direct websites").assertIsDisplayed()
+        // the second profile's rows come after the first one's
+        compose.onAllNodesWithText("Apps Tunneling")[1].performScrollTo().performClick()
+        compose.onAllNodesWithText("Direct websites")[1].performScrollTo().performClick()
+        assertEquals(listOf("apps b", "direct b"), calls)
     }
 
     @Test

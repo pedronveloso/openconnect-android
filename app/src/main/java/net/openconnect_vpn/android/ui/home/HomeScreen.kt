@@ -17,7 +17,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -25,7 +24,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -38,6 +36,8 @@ import net.openconnect_vpn.android.ui.components.CardDivider
 import net.openconnect_vpn.android.ui.components.EmptyState
 import net.openconnect_vpn.android.ui.components.LinkRow
 import net.openconnect_vpn.android.ui.components.NavigationRow
+import net.openconnect_vpn.android.ui.components.appsSummaryText
+import net.openconnect_vpn.android.ui.components.directSummaryRes
 import net.openconnect_vpn.android.ui.components.SectionCard
 import net.openconnect_vpn.android.ui.prompt.CertificateDialog
 import net.openconnect_vpn.android.ui.prompt.LoginCard
@@ -52,7 +52,8 @@ interface HomeActions {
     fun addProfile(server: ProfileServer)
     fun editProfile(profile: Profile)
     fun deleteProfile(uuid: String)
-    fun openApps()
+    fun openApps(uuid: String)
+    fun openDirect(uuid: String)
     fun openLog()
     fun openSettings()
     fun openAbout()
@@ -105,16 +106,9 @@ fun HomeScreen(state: HomeUiState, actions: HomeActions, modifier: Modifier = Mo
                     onAction = { adding = true },
                 )
             } else {
-                SectionCard {
-                    NavigationRow(
-                        title = stringResource(R.string.apps),
-                        supportingText = state.current?.let { appsSummary(it) },
-                        icon = R.drawable.ic_apps,
-                        onClick = actions::openApps,
-                    )
-                }
                 SectionCard(title = stringResource(R.string.profiles)) {
-                    state.profiles.forEach { profile ->
+                    state.profiles.forEachIndexed { index, profile ->
+                        if (index > 0) CardDivider()
                         val inUse = state.busy && profile.uuid == state.currentUuid
                         ProfileRow(
                             profile = profile,
@@ -129,6 +123,18 @@ fun HomeScreen(state: HomeUiState, actions: HomeActions, modifier: Modifier = Mo
                             },
                             onEdit = { actions.editProfile(profile) },
                             onDelete = { deleting = profile.uuid },
+                        )
+                        NavigationRow(
+                            title = stringResource(R.string.apps_tunneling),
+                            supportingText = appsSummaryText(profile.appMode, profile.appCount),
+                            icon = R.drawable.ic_apps,
+                            onClick = { actions.openApps(profile.uuid) },
+                        )
+                        NavigationRow(
+                            title = stringResource(R.string.direct_title),
+                            supportingText = stringResource(directSummaryRes(profile.directSites, profile.directChina)),
+                            icon = R.drawable.ic_public,
+                            onClick = { actions.openDirect(profile.uuid) },
                         )
                     }
                 }
@@ -224,23 +230,14 @@ private fun HomeTopBar(actions: HomeActions, onAdd: () -> Unit, modifier: Modifi
     )
 }
 
-@Composable
-@ReadOnlyComposable
-private fun appsSummary(profile: Profile): String = when {
-    profile.appMode == "include" ->
-        pluralStringResource(R.plurals.apps_only, profile.appCount, profile.appCount)
-    profile.appMode == "exclude" && profile.appCount > 0 ->
-        pluralStringResource(R.plurals.apps_direct, profile.appCount, profile.appCount)
-    else -> stringResource(R.string.apps_all)
-}
-
 private object NoActions : HomeActions {
     override fun connect(uuid: String) = Unit
     override fun disconnect() = Unit
     override fun addProfile(server: ProfileServer) = Unit
     override fun editProfile(profile: Profile) = Unit
     override fun deleteProfile(uuid: String) = Unit
-    override fun openApps() = Unit
+    override fun openApps(uuid: String) = Unit
+    override fun openDirect(uuid: String) = Unit
     override fun openLog() = Unit
     override fun openSettings() = Unit
     override fun openAbout() = Unit

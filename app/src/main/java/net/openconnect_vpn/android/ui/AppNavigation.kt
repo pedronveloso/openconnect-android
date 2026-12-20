@@ -75,6 +75,7 @@ fun AppNavigation(home: HomeViewModel, modifier: Modifier = Modifier) {
                         HomeRoute(
                             home,
                             onOpenApps = { uuid, live -> open("$APPS/$uuid/$live") },
+                            onOpenDirect = { uuid, live -> open("$DIRECT/$uuid/$live") },
                             onOpenLog = { open(LOG) },
                             onEditProfile = { open("$PROFILE/$it") },
                             onOpenSettings = { open(SETTINGS) },

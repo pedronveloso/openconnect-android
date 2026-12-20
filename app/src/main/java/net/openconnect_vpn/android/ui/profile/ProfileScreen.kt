@@ -25,7 +25,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -35,6 +34,8 @@ import net.openconnect_vpn.android.data.ProfileSettings
 import net.openconnect_vpn.android.ui.components.ActionRow
 import net.openconnect_vpn.android.ui.components.ChoiceRow
 import net.openconnect_vpn.android.ui.components.NavigationRow
+import net.openconnect_vpn.android.ui.components.appsSummaryText
+import net.openconnect_vpn.android.ui.components.directSummaryRes
 import net.openconnect_vpn.android.ui.components.SectionCard
 import net.openconnect_vpn.android.ui.components.SwitchRow
 import net.openconnect_vpn.android.ui.components.TextSettingRow
@@ -216,26 +217,14 @@ private fun RoutingSection(state: ProfileUiState, actions: ProfileActions, modif
     val count = state.appCount
     SectionCard(modifier, title = stringResource(R.string.section_routing)) {
         NavigationRow(
-            title = stringResource(R.string.split_tunnel_button),
-            supportingText = when {
-                state.appMode == "include" ->
-                    pluralStringResource(R.plurals.apps_summary_only, count, count)
-
-                state.appMode == "exclude" && count > 0 ->
-                    pluralStringResource(R.plurals.apps_summary_direct, count, count)
-
-                else -> stringResource(R.string.apps_summary_all)
-            },
+            title = stringResource(R.string.apps_tunneling),
+            supportingText = appsSummaryText(state.appMode, count),
             onClick = actions::openApps,
         )
         NavigationRow(
             title = stringResource(R.string.direct_title),
             supportingText = stringResource(
-                when {
-                    !state.isOn(ProfileSettings.DIRECT_SITES) -> R.string.direct_summary_off
-                    state.isOn(ProfileSettings.DIRECT_CHINA_RANGES) -> R.string.direct_summary_china
-                    else -> R.string.direct_summary_sites
-                },
+                directSummaryRes(state.isOn(ProfileSettings.DIRECT_SITES), state.isOn(ProfileSettings.DIRECT_CHINA_RANGES)),
             ),
             onClick = actions::openDirect,
         )

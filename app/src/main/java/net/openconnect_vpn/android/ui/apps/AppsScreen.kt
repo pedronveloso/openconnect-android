@@ -126,7 +126,7 @@ fun AppsScreen(
             .imePadding(),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.split_tunnel_button)) },
+                title = { Text(stringResource(R.string.apps_tunneling)) },
                 navigationIcon = {
                     IconButton(onClick = actions::back) {
                         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back))

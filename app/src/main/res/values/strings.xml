@@ -82,7 +82,7 @@
     <string name="status_notification_summary">Uptime and data totals while connected</string>
     <string name="status_notification_blocked">Notifications are blocked for this app</string>
     <string name="status_notification_totals">↓ %1$s  ·  ↑ %2$s</string>
-    <string name="split_tunnel_button">Split tunnel</string>
+    <string name="apps_tunneling">Apps Tunneling</string>
     <string name="per_app_apply">Apply and reconnect</string>
     <string name="per_app_route_direct">Direct</string>
     <string name="per_app_route_vpn">VPN</string>
@@ -119,8 +119,6 @@
 
     <string name="add_profile">Add profile</string>
     <string name="profiles">Profiles</string>
-    <string name="apps">Apps</string>
-    <string name="apps_all">All apps use the VPN</string>
     <string name="edit">Edit</string>
     <string name="delete">Delete</string>
     <string name="profile_options">Options for %1$s</string>
@@ -135,14 +133,6 @@
     <string name="switch_message">The current VPN connection will be closed first.</string>
     <string name="switch_confirm">Switch</string>
     <string name="more_options">More options</string>
-    <plurals name="apps_direct">
-        <item quantity="one">%d app direct</item>
-        <item quantity="other">%d apps direct</item>
-    </plurals>
-    <plurals name="apps_only">
-        <item quantity="one">Only %d app uses the VPN</item>
-        <item quantity="other">Only %d apps use the VPN</item>
-    </plurals>
     <string name="server_label">Server</string>
     <string name="vpn_ip_label">Your VPN IP</string>
     <string name="uptime_label">Connected for</string>

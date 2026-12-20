@@ -16,6 +16,8 @@ data class Profile(
     val appCount: Int = 0,
     val serverLocation: String = "",
     val serverName: String = server,
+    val directSites: Boolean = false,
+    val directChina: Boolean = false,
 )
 
 /** Reads and changes the profiles that [ProfileManager] keeps. */
@@ -55,6 +57,8 @@ class ProfileRepository {
             appCount = mPrefs.getStringSet("per_app_list", emptySet())?.size ?: 0,
             serverLocation = server.location(server.selected).label,
             serverName = server.selected.name,
+            directSites = mPrefs.getBoolean(ProfileSettings.DIRECT_SITES, false),
+            directChina = mPrefs.getBoolean(ProfileSettings.DIRECT_CHINA_RANGES, false),
         )
     }
 }
