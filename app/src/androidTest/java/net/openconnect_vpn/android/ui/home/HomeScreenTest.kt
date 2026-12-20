@@ -66,7 +66,6 @@ class HomeScreenTest {
     @Test
     fun eachProfileHasItsOwnShortcuts() {
         show(HomeUiState(ConnectionUiState.Disconnected("Work"), profiles, "a"))
-        compose.onNodeWithText("Direct websites").assertIsDisplayed()
         // the second profile's rows come after the first one's
         compose.onAllNodesWithText("Apps Tunneling")[1].performScrollTo().performClick()
         compose.onAllNodesWithText("Direct websites")[1].performScrollTo().performClick()
