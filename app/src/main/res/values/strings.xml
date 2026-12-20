@@ -251,7 +251,9 @@
     <string name="remove_file">Remove %1$s</string>
     <string name="section_connection">Connection</string>
     <string name="section_sign_in">Sign-in</string>
-    <string name="section_routing">Routing</string>
+    <string name="section_routing">Split tunneling</string>
+    <string name="split_explainer_apps">chooses which apps use the VPN. Each app goes entirely through it or entirely around it.</string>
+    <string name="split_explainer_direct">work inside an app. The sites you list skip the VPN, and the rest of that app\'s traffic still uses it. Handy for a browser, where Apps Tunneling would send everything one way.</string>
     <string name="routes">Routes</string>
     <string name="route_networks">Route networks</string>
     <string name="forget">Forget</string>

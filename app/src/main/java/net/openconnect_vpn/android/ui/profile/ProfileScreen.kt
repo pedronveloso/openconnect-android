@@ -14,6 +14,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -27,6 +28,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import net.openconnect_vpn.android.R
@@ -215,7 +220,8 @@ private fun SignInSection(
 @Composable
 private fun RoutingSection(state: ProfileUiState, actions: ProfileActions, modifier: Modifier = Modifier) {
     val count = state.appCount
-    SectionCard(modifier, title = stringResource(R.string.section_routing)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    SectionCard(title = stringResource(R.string.section_routing)) {
         NavigationRow(
             title = stringResource(R.string.apps_tunneling),
             supportingText = appsSummaryText(state.appMode, count),
@@ -245,6 +251,30 @@ private fun RoutingSection(state: ProfileUiState, actions: ProfileActions, modif
             keyboardType = KeyboardType.Uri,
         )
     }
+    SplitExplainer(Modifier.padding(horizontal = 16.dp))
+    }
+}
+
+@Composable
+private fun SplitExplainer(modifier: Modifier = Modifier) {
+    val bold = SpanStyle(fontWeight = FontWeight.Bold)
+    val apps = stringResource(R.string.apps_tunneling)
+    val direct = stringResource(R.string.direct_title)
+    val text = buildAnnotatedString {
+        withStyle(bold) { append(apps) }
+        append(" ")
+        append(stringResource(R.string.split_explainer_apps))
+        append("\n\n")
+        withStyle(bold) { append(direct) }
+        append(" ")
+        append(stringResource(R.string.split_explainer_direct))
+    }
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier,
+    )
 }
 
 @Composable

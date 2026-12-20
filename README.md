@@ -6,16 +6,16 @@ It is not an official release, and is not published in any app store.
 
 [Website](https://tunnel.pnvdigital.com/) · [Privacy Policy](https://tunnel.pnvdigital.com/privacy/)
 
-| Connected | Split tunnel | Profile |
+| Connected | Apps Tunneling | Profile |
 |---|---|---|
-| <img src="docs/screenshots/home.png" width="240" alt="Home screen while connected"> | <img src="docs/screenshots/split-tunnel.png" width="240" alt="Split tunnel screen"> | <img src="docs/screenshots/profile.png" width="240" alt="Profile editor"> |
+| <img src="docs/screenshots/home.png" width="240" alt="Home screen while connected"> | <img src="docs/screenshots/split-tunnel.png" width="240" alt="Apps Tunneling screen"> | <img src="docs/screenshots/profile.png" width="240" alt="Profile editor"> |
 
 ## Features
 
 - Cisco AnyConnect / OpenConnect, Juniper Network Connect, Palo Alto
   GlobalProtect, Pulse Connect Secure, F5 BIG-IP, Fortinet and Array SSL VPNs.
   This fork is only used with Cisco servers.
-- Split tunneling per app: chosen apps go around the VPN, or only chosen apps use
+- Apps Tunneling (split tunneling per app): chosen apps go around the VPN, or only chosen apps use
   it. The list can be changed while connected, without logging in again.
 - Direct websites (Android 13+): listed sites, and optionally mainland China's address
   ranges, bypass the VPN while the rest of a browser's traffic uses it. Sites are
