@@ -262,15 +262,17 @@ private fun SiteRow(
     SideEffect { onSiteComposed?.invoke(host ?: title) }
     val current = probe.value
     val result = (current as? Probe.Done)?.result
+    // an address typed in as the site would only repeat itself
+    val address = result?.remoteIp?.takeIf { it != title && it != host }
     ListItem(
         colors = rowColors(),
         contentPadding = RowContentPadding,
         modifier = modifier,
-        supportingContent = if (host != null || result?.remoteIp != null || result?.suggestion != null) {
+        supportingContent = if (host != null || address != null || result?.suggestion != null) {
             {
                 Column {
                     host?.let { Text(it) }
-                    result?.remoteIp?.let { Text(it) }
+                    address?.let { Text(it) }
                     if (result?.suggestion != null) {
                         TextButton(
                             onClick = { onSendDirect(result) },
