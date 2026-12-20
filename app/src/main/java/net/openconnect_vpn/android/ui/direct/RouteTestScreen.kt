@@ -17,7 +17,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -33,7 +32,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -43,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import net.openconnect_vpn.android.R
+import net.openconnect_vpn.android.ui.components.RowContentPadding
+import net.openconnect_vpn.android.ui.components.rowColors
 import net.openconnect_vpn.android.data.RouteProbe
 import net.openconnect_vpn.android.ui.components.SectionCard
 import net.openconnect_vpn.android.ui.theme.AppPreviews
@@ -141,7 +141,8 @@ fun RouteTestScreen(
                 ) { Text(stringResource(R.string.route_test_all, RouteProbe.presets.size)) }
                 RouteProbe.presets.forEach { (name, host) ->
                     ListItem(
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        colors = rowColors(),
+        contentPadding = RowContentPadding,
                         supportingContent = { Text(host) },
                         trailingContent = {
                             TextButton(onClick = { actions.test(host) }, enabled = state.canTest) {
@@ -200,7 +201,8 @@ private fun ResultRow(result: RouteProbe.Result, actions: RouteTestActions) {
         },
     )
     ListItem(
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        colors = rowColors(),
+        contentPadding = RowContentPadding,
         supportingContent = {
             Column {
                 Text(outcome)

@@ -14,7 +14,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,7 +34,9 @@ import net.openconnect_vpn.android.R
 import net.openconnect_vpn.android.data.Profile
 import net.openconnect_vpn.android.data.ProfileServer
 import net.openconnect_vpn.android.data.Prompt
+import net.openconnect_vpn.android.ui.components.CardDivider
 import net.openconnect_vpn.android.ui.components.EmptyState
+import net.openconnect_vpn.android.ui.components.LinkRow
 import net.openconnect_vpn.android.ui.components.NavigationRow
 import net.openconnect_vpn.android.ui.components.SectionCard
 import net.openconnect_vpn.android.ui.prompt.CertificateDialog
@@ -133,18 +134,15 @@ fun HomeScreen(state: HomeUiState, actions: HomeActions, modifier: Modifier = Mo
                 }
             }
             SectionCard(title = stringResource(R.string.network_checks)) {
-                TextButton(
+                LinkRow(
+                    text = stringResource(R.string.check_ip_and_location),
                     onClick = { actions.openLink("https://www.whatismyip.com/") },
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                ) {
-                    Text(stringResource(R.string.check_ip_and_location))
-                }
-                TextButton(
+                )
+                CardDivider()
+                LinkRow(
+                    text = stringResource(R.string.run_speed_test),
                     onClick = { actions.openLink("https://speed.cloudflare.com/") },
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                ) {
-                    Text(stringResource(R.string.run_speed_test))
-                }
+                )
             }
         }
     }

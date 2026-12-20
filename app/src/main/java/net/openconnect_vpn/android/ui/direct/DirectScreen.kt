@@ -13,7 +13,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -27,7 +26,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -38,6 +36,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import java.text.DateFormat
 import java.util.Date
 import net.openconnect_vpn.android.R
+import net.openconnect_vpn.android.ui.components.RowContentPadding
+import net.openconnect_vpn.android.ui.components.rowColors
 import net.openconnect_vpn.android.ui.apps.ApplyBar
 import net.openconnect_vpn.android.ui.components.NavigationRow
 import net.openconnect_vpn.android.ui.components.SectionCard
@@ -169,7 +169,8 @@ private fun Notes(state: DirectUiState) {
 private fun ChinaRefresh(state: DirectUiState, actions: DirectActions) {
     val updated = state.chinaUpdatedAt?.let { DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(it)) }
     ListItem(
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        colors = rowColors(),
+        contentPadding = RowContentPadding,
         supportingContent = {
             Text(
                 if (updated == null) {
@@ -218,7 +219,8 @@ private fun AddField(state: DirectUiState, actions: DirectActions) {
 @Composable
 private fun HostRow(host: String, onRemove: () -> Unit) {
     ListItem(
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        colors = rowColors(),
+        contentPadding = RowContentPadding,
         trailingContent = {
             IconButton(onClick = onRemove) {
                 Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.direct_remove, host))
