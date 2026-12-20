@@ -4,6 +4,14 @@ import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.runtime.key
+import androidx.compose.runtime.State
+import androidx.compose.runtime.SideEffect
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -90,13 +98,17 @@ fun RouteTestRoute(
             override fun addDirect(result: RouteProbe.Result) = viewModel.addDirect(result)
         }
     }
-    RouteTestScreen(state, actions, modifier, snackbar)
+    RouteTestScreen(state, viewModel.board, actions, modifier, snackbar)
 }
+
+/** Called when a row is composed, so a test can count recompositions per row. */
+internal var onSiteComposed: ((String) -> Unit)? = null
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RouteTestScreen(
     state: RouteTestUiState,
+    board: ProbeBoard,
     actions: RouteTestActions,
     modifier: Modifier = Modifier,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
@@ -134,22 +146,18 @@ fun RouteTestScreen(
                 Text(stringResource(note), color = MaterialTheme.colorScheme.error)
             }
             SectionCard(title = stringResource(R.string.route_test_samples)) {
-                Button(
-                    onClick = actions::testPresets,
-                    enabled = state.canTest,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                ) { Text(stringResource(R.string.route_test_all, RouteProbe.presets.size)) }
+                TestAll(board, SAMPLE_HOSTS, state.canTest, actions::testPresets)
                 RouteProbe.presets.forEach { (name, host) ->
-                    ListItem(
-                        colors = rowColors(),
-        contentPadding = RowContentPadding,
-                        supportingContent = { Text(host) },
-                        trailingContent = {
-                            TextButton(onClick = { actions.test(host) }, enabled = state.canTest) {
-                                Text(stringResource(R.string.route_test_one))
-                            }
-                        },
-                    ) { Text(name) }
+                    key(host) {
+                        SiteRow(
+                            title = name,
+                            host = host,
+                            probe = board.state(host),
+                            enabled = state.canTest,
+                            onTest = { actions.test(host) },
+                            onSendDirect = actions::addDirect,
+                        )
+                    }
                 }
             }
             SectionCard(title = stringResource(R.string.route_test_custom)) {
@@ -175,11 +183,17 @@ fun RouteTestScreen(
                         enabled = state.canTest && state.input.isNotBlank() && !state.inputInvalid,
                     ) { Text(stringResource(R.string.route_test_one)) }
                 }
-            }
-            if (state.testing) Text(stringResource(R.string.route_test_running))
-            if (state.results.isNotEmpty()) {
-                SectionCard(title = stringResource(R.string.route_test_results)) {
-                    state.results.forEach { result -> ResultRow(result, actions) }
+                state.custom.forEach { host ->
+                    key(host) {
+                        SiteRow(
+                            title = host,
+                            host = null,
+                            probe = board.state(host),
+                            enabled = state.canTest,
+                            onTest = { actions.test(host) },
+                            onSendDirect = actions::addDirect,
+                        )
+                    }
                 }
             }
             Text(
@@ -191,55 +205,161 @@ fun RouteTestScreen(
     }
 }
 
+private val SAMPLE_HOSTS = RouteProbe.presets.map { it.second }
+
+/** Tests every sample, and says how far it is and how it went. Reads the rows' states here, not in the screen. */
 @Composable
-private fun ResultRow(result: RouteProbe.Result, actions: RouteTestActions) {
-    val outcome = stringResource(
-        when (result.outcome) {
-            RouteProbe.Outcome.Direct -> R.string.route_test_direct
-            RouteProbe.Outcome.Vpn -> R.string.route_test_vpn
-            RouteProbe.Outcome.Unreachable -> R.string.route_test_unreachable
-        },
-    )
+private fun TestAll(board: ProbeBoard, hosts: List<String>, canTest: Boolean, onClick: () -> Unit) {
+    val probes = hosts.map { board.state(it).value }
+    val testing = probes.count { it == Probe.Testing }
+    val results = probes.mapNotNull { (it as? Probe.Done)?.result }
+    Column(
+        Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Button(onClick = onClick, enabled = canTest && testing == 0) {
+            Text(
+                if (testing > 0) {
+                    stringResource(R.string.route_test_progress, results.size, hosts.size)
+                } else {
+                    stringResource(R.string.route_test_all, hosts.size)
+                },
+            )
+        }
+        if (testing == 0 && results.isNotEmpty()) {
+            Text(summary(results), style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+@Composable
+private fun summary(results: List<RouteProbe.Result>): String {
+    val direct = results.count { it.outcome == RouteProbe.Outcome.Direct }
+    val vpn = results.count { it.outcome == RouteProbe.Outcome.Vpn }
+    val none = results.count { it.outcome == RouteProbe.Outcome.Unreachable }
+    // leave out what did not happen
+    return listOfNotNull(
+        stringResource(R.string.route_test_part_direct, direct).takeIf { direct > 0 },
+        stringResource(R.string.route_test_part_vpn, vpn).takeIf { vpn > 0 },
+        stringResource(R.string.route_test_part_none, none).takeIf { none > 0 },
+    ).joinToString(" · ")
+}
+
+/**
+ * A site and how it fared, on one row. It reads only its own [probe], so when
+ * another site finishes this row is left as it is.
+ */
+@Composable
+private fun SiteRow(
+    title: String,
+    host: String?,
+    probe: State<Probe>,
+    enabled: Boolean,
+    onTest: () -> Unit,
+    onSendDirect: (RouteProbe.Result) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SideEffect { onSiteComposed?.invoke(host ?: title) }
+    val current = probe.value
+    val result = (current as? Probe.Done)?.result
     ListItem(
         colors = rowColors(),
         contentPadding = RowContentPadding,
-        supportingContent = {
-            Column {
-                Text(outcome)
-                result.remoteIp?.let { Text(stringResource(R.string.route_test_destination_ip, it)) }
-                result.localIp?.let { Text(stringResource(R.string.route_test_source_ip, it)) }
+        modifier = modifier,
+        supportingContent = if (host != null || result?.remoteIp != null || result?.suggestion != null) {
+            {
+                Column {
+                    host?.let { Text(it) }
+                    result?.remoteIp?.let { Text(it) }
+                    if (result?.suggestion != null) {
+                        TextButton(
+                            onClick = { onSendDirect(result) },
+                            contentPadding = PaddingValues(0.dp),
+                        ) { Text(stringResource(R.string.route_test_add)) }
+                    }
+                }
             }
+        } else {
+            null
         },
         trailingContent = {
-            if (result.suggestion != null) {
-                TextButton(onClick = { actions.addDirect(result) }) { Text(stringResource(R.string.route_test_add)) }
+            when (current) {
+                Probe.Testing -> {
+                    val testing = stringResource(R.string.route_test_testing_label)
+                    CircularProgressIndicator(
+                        modifier = Modifier
+                            .size(24.dp)
+                            .semantics { contentDescription = testing },
+                        strokeWidth = 2.dp,
+                    )
+                }
+
+                is Probe.Done -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    Outcome(current.result)
+                    IconButton(onClick = onTest, enabled = enabled) {
+                        Icon(painterResource(R.drawable.ic_sync), stringResource(R.string.route_test_again))
+                    }
+                }
+
+                Probe.Idle -> TextButton(onClick = onTest, enabled = enabled) {
+                    Text(stringResource(R.string.route_test_one))
+                }
             }
         },
-    ) { Text(result.destination) }
+    ) { Text(title) }
+}
+
+/** The answer, short, with an icon. */
+@Composable
+private fun Outcome(result: RouteProbe.Result) {
+    val (icon, label, color) = when (result.outcome) {
+        RouteProbe.Outcome.Direct ->
+            Triple(R.drawable.ic_public, R.string.route_test_direct, MaterialTheme.colorScheme.tertiary)
+        RouteProbe.Outcome.Vpn ->
+            Triple(R.drawable.ic_shield, R.string.route_test_vpn, MaterialTheme.colorScheme.primary)
+        RouteProbe.Outcome.Unreachable ->
+            Triple(R.drawable.ic_error, R.string.route_test_unreachable, MaterialTheme.colorScheme.error)
+    }
+    val text = stringResource(label)
+    val source = result.localIp?.let { stringResource(R.string.route_test_source_ip, it) }
+    Row(
+        Modifier.semantics(mergeDescendants = true) {
+            contentDescription = listOfNotNull(text, source).joinToString(". ")
+        },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
+        Text(text, color = color, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+private object NoRouteTestActions : RouteTestActions {
+    override fun back() = Unit
+    override fun setInput(text: String) = Unit
+    override fun testPresets() = Unit
+    override fun testInput() = Unit
+    override fun test(destination: String) = Unit
+    override fun addDirect(result: RouteProbe.Result) = Unit
 }
 
 @AppPreviews
 @Composable
 private fun RouteTestPreview() {
+    val board = remember {
+        ProbeBoard().apply {
+            finish(RouteProbe.Result("www.baidu.com", "110.242.68.4", "10.8.0.5", RouteProbe.Outcome.Vpn))
+            finish(RouteProbe.Result("m.taobao.com", "155.102.4.43", "192.168.1.20", RouteProbe.Outcome.Direct))
+            finish(RouteProbe.Result("down.example.cn", null, null, RouteProbe.Outcome.Unreachable))
+            start(listOf("im.qq.com"))
+        }
+    }
     AppTheme {
         Surface {
             RouteTestScreen(
-                RouteTestUiState(
-                    connected = true,
-                    results = listOf(
-                        RouteProbe.Result("www.baidu.com", "110.242.68.4", "10.8.0.5", RouteProbe.Outcome.Vpn),
-                        RouteProbe.Result("m.taobao.com", "155.102.4.43", "192.168.1.20", RouteProbe.Outcome.Direct),
-                        RouteProbe.Result("down.example.cn", null, null, RouteProbe.Outcome.Unreachable),
-                    ),
-                ),
-                object : RouteTestActions {
-                    override fun back() = Unit
-                    override fun setInput(text: String) = Unit
-                    override fun testPresets() = Unit
-                    override fun testInput() = Unit
-                    override fun test(destination: String) = Unit
-                    override fun addDirect(result: RouteProbe.Result) = Unit
-                },
+                RouteTestUiState(connected = true, custom = listOf("down.example.cn")),
+                board,
+                NoRouteTestActions,
             )
         }
     }

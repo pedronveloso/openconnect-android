@@ -7,9 +7,6 @@ import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,10 +28,10 @@ data class RouteTestUiState(
     /** This app is kept out of the VPN, so every test would say direct. */
     val appIsDirect: Boolean = false,
     val input: String = "",
-    val results: List<RouteProbe.Result> = emptyList(),
-    val testing: Boolean = false,
+    /** Sites tried from the box, newest first. */
+    val custom: List<String> = emptyList(),
 ) {
-    val canTest: Boolean get() = connected && !appIsDirect && !testing
+    val canTest: Boolean get() = connected && !appIsDirect
     val inputInvalid: Boolean get() = input.isNotBlank() && RouteProbe.destination(input) == null
 }
 
@@ -45,6 +42,9 @@ class RouteTestViewModel(application: Application, private val uuid: String) : A
 
     private val mutableState = MutableStateFlow(RouteTestUiState(appIsDirect = appIsDirect()))
     val state: StateFlow<RouteTestUiState> = mutableState.asStateFlow()
+
+    /** What each site stands at; rows read their own cell from it. */
+    val board = ProbeBoard()
 
     private val mutableMessage = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = mutableMessage.asStateFlow()
@@ -74,21 +74,22 @@ class RouteTestViewModel(application: Application, private val uuid: String) : A
 
     fun testInput() {
         val destination = RouteProbe.destination(mutableState.value.input) ?: return
+        if (!mutableState.value.canTest) return
+        mutableState.update { it.copy(custom = it.custom.withCustom(destination)) }
         test(listOf(destination))
     }
 
+    /** Tries each site on its own, so a result shows as soon as it is in. */
     fun test(destinations: List<String>) {
-        val current = mutableState.value
         val tunnel = tunnel()
-        if (!current.canTest || tunnel.isEmpty()) return
-        mutableState.update { it.copy(testing = true) }
-        viewModelScope.launch {
-            val results = withContext(Dispatchers.IO) {
-                coroutineScope { destinations.map { async { RouteProbe.run(it, tunnel) } }.awaitAll() }
-            }
-            mutableState.update { state ->
-                val tested = results.map { it.destination }.toSet()
-                state.copy(testing = false, results = results + state.results.filter { it.destination !in tested })
+        if (!mutableState.value.canTest || tunnel.isEmpty()) return
+        // a site already being tried is left to finish
+        val sites = destinations.distinct().filterNot(board::isTesting)
+        board.start(sites)
+        sites.forEach { site ->
+            viewModelScope.launch {
+                val result = withContext(Dispatchers.IO) { RouteProbe.run(site, tunnel) }
+                board.finish(result)
             }
         }
     }
