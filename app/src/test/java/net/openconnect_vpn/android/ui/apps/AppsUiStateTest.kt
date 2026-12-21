@@ -84,6 +84,7 @@ class AppsUiStateTest {
             AppInfo("org.kde.kdeconnect_tp", "KDE Connect"),
             AppInfo("slowscript.warpinator", "Warpinator"),
             AppInfo("com.ismartcoding.plain", "PlainApp"),
+            AppInfo("com.google.android.captiveportallogin", "Captive Portal Login"),
         )
         val similar = AppInfo("org.localsend.localsend_app.debug", "LocalSend debug")
         val available = state.copy(apps = localApps + similar + mail)
