@@ -15,8 +15,7 @@ class RoutingSummariesTest {
 
     @Test
     fun directWebsitesAreOffUnlessSwitchedOn() {
-        assertEquals(R.string.direct_summary_off, directSummaryRes(sites = false, china = true))
-        assertEquals(R.string.direct_summary_sites, directSummaryRes(sites = true, china = false))
-        assertEquals(R.string.direct_summary_china, directSummaryRes(sites = true, china = true))
+        assertEquals(R.string.direct_summary_off, directSummaryRes(sites = false))
+        assertEquals(R.string.direct_summary_sites, directSummaryRes(sites = true))
     }
 }

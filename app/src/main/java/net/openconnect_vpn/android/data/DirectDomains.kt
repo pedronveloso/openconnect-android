@@ -7,10 +7,10 @@ import java.net.InetAddress
 data class Cidr(val address: String, val length: Int) {
     val ipv6: Boolean get() = address.contains(':')
     override fun toString() = "$address/$length"
-}
 
-/** The mainland China ranges, by family. */
-data class ChinaRanges(val ipv4: List<Cidr>, val ipv6: List<Cidr>)
+    /** The address alone for a single address, else the range. */
+    val display: String get() = if (length == (if (ipv6) 128 else 32)) address else toString()
+}
 
 /**
  * Parsing and checks for the sites that go direct. Names are never matched
@@ -18,10 +18,7 @@ data class ChinaRanges(val ipv4: List<Cidr>, val ipv6: List<Cidr>)
  * excluded from the tunnel.
  */
 object DirectDomains {
-    const val MAX_RANGE_BYTES = 256 * 1024
     const val MAX_RESOLVED_ADDRESSES = 256
-    private const val MIN_PREFIX_V4 = 8
-    private const val MIN_PREFIX_V6 = 12
 
     /**
      * A bare lower-case hostname from what was typed or pasted, or null. A scheme,
@@ -59,25 +56,6 @@ object DirectDomains {
         .toList()
 
     fun formatHosts(hosts: Collection<String>): String = hosts.joinToString(separator = "") { "$it\n" }
-
-    /**
-     * The ranges in a list, or null if it is not usable: too big, a bad line, a range
-     * wider than [MIN_PREFIX_V4]/[MIN_PREFIX_V6] bits, or a family missing.
-     */
-    fun parseRanges(bytes: ByteArray): ChinaRanges? {
-        if (bytes.isEmpty() || bytes.size > MAX_RANGE_BYTES) return null
-        val seen = HashSet<Cidr>()
-        val v4 = ArrayList<Cidr>()
-        val v6 = ArrayList<Cidr>()
-        for (raw in bytes.decodeToString().removePrefix("\uFEFF").lineSequence()) {
-            val line = raw.trim()
-            if (line.isEmpty() || line.startsWith("#")) continue
-            val range = parseCidr(line) ?: return null
-            if (range.length < (if (range.ipv6) MIN_PREFIX_V6 else MIN_PREFIX_V4)) return null
-            if (seen.add(range)) (if (range.ipv6) v6 else v4).add(range)
-        }
-        return if (v4.isEmpty() || v6.isEmpty()) null else ChinaRanges(v4, v6)
-    }
 
     fun parseCidr(text: String): Cidr? {
         val parts = text.split('/')
@@ -154,6 +132,27 @@ object DirectDomains {
         }
         return true
     }
+
+    /**
+     * The block around a single address: its /24, or /48 for IPv6. A site answers with different
+     * servers of the same network depending on who asks, so the address found outside the VPN is
+     * rarely the one the VPN's DNS gives. A range that is not a single address is kept as it is.
+     */
+    fun block(address: Cidr): Cidr {
+        val single = if (address.ipv6) 128 else 32
+        if (address.length != single) return address
+        val bytes = literal(address.address) ?: return address
+        val length = if (address.ipv6) BLOCK_V6 else BLOCK_V4
+        for (i in bytes.indices) {
+            val keep = (length - i * 8).coerceIn(0, 8)
+            bytes[i] = (bytes[i].toInt() and (0xFF shl (8 - keep)) and 0xFF).toByte()
+        }
+        val text = InetAddress.getByAddress(bytes).hostAddress ?: return address
+        return Cidr(text, length)
+    }
+
+    const val BLOCK_V4 = 24
+    const val BLOCK_V6 = 48
 
     /** A single-address range for [address], or null if it is not public. */
     fun hostRoute(address: ByteArray): Cidr? {

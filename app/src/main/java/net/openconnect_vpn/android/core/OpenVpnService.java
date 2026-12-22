@@ -27,7 +27,9 @@
 package net.openconnect_vpn.android.core;
 
 import net.openconnect_vpn.android.data.ProfileServers;
+import net.openconnect_vpn.android.data.Rates;
 import net.openconnect_vpn.android.data.ServerSession;
+import net.openconnect_vpn.android.data.TrafficMeter;
 
 import java.util.List;
 
@@ -112,7 +114,8 @@ public class OpenVpnService extends VpnService {
 	private static final String ACTION_DISCONNECT = "net.openconnect_vpn.android.DISCONNECT";
 	private static final int STATUS_NOTIFICATION_ID = 2;
 	private static final String STATUS_CHANNEL_ID = "vpn_status";
-	private static final int STATUS_REFRESH_MS = 5000;
+	private static final int STATUS_REFRESH_MS = 3000;
+	private TrafficMeter mStatusMeter = new TrafficMeter();
 	private boolean mStatusRefreshing;
 	private boolean mDestroyed;
 
@@ -378,6 +381,11 @@ public class OpenVpnService extends VpnService {
 		VpnService.Builder b = new VpnService.Builder();
 		b.setSession(profile.mName);
 		b.setConfigureIntent(getMainActivityIntent());
+		/* The builder defaults to metered, which makes apps that only sync
+		 * over unmetered networks (Google Photos, for one) wait for a
+		 * connection while the VPN is up. The underlying network's own
+		 * meteredness still applies, as no underlying networks are set. */
+		b.setMetered(false);
 		return b;
 	}
 
@@ -481,14 +489,29 @@ public class OpenVpnService extends VpnService {
 		}
 	}
 
+	/* the name the server list gives the gateway, else the host we connected to */
+	private String statusTitle() {
+		ServerSession session = sessionServer;
+		if (session != null && !session.getName().isEmpty()) {
+			return session.getName();
+		}
+		return session != null ? session.getAddress() : serverName;
+	}
+
 	private void postStatusNotification() {
 		VPNStats stats = getStats();
+		Rates rates = mStatusMeter.rates(stats, SystemClock.elapsedRealtime());
+		String text = getString(R.string.status_notification_speed,
+				humanReadableByteCount(rates.getRx(), false),
+				humanReadableByteCount(rates.getTx(), false)) + "\n" +
+				getString(R.string.status_notification_totals,
+						humanReadableByteCount(stats.rxBytes, false),
+						humanReadableByteCount(stats.txBytes, false));
 		Notification.Builder builder = new Notification.Builder(this, STATUS_CHANNEL_ID)
 				.setSmallIcon(R.drawable.ic_stat_vpn)
-				.setContentTitle(serverName)
-				.setContentText(getString(R.string.status_notification_totals,
-						humanReadableByteCount(stats.rxBytes, false),
-						humanReadableByteCount(stats.txBytes, false)))
+				.setContentTitle(statusTitle())
+				.setContentText(text)
+				.setStyle(new Notification.BigTextStyle().bigText(text))
 				.setContentIntent(getMainActivityIntent())
 				.addAction(new Notification.Action.Builder(
 						Icon.createWithResource(this, R.drawable.ic_close),
@@ -574,6 +597,7 @@ public class OpenVpnService extends VpnService {
 		if (state == OpenConnectManagementThread.STATE_CONNECTED &&
 				mConnectionState != OpenConnectManagementThread.STATE_CONNECTED) {
 			startTime = new Date();
+			mStatusMeter = new TrafficMeter();
 		}
 		mConnectionState = state;
 		wakeUpActivity();

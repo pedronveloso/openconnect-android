@@ -20,6 +20,7 @@ sealed interface ConnectionUiState {
         val server: String,
         val address: String,
         val serverLocation: String = "",
+        val gateway: String = "",
     ) : ConnectionUiState
 
     data class Failed(val profileName: String, val reason: String) : ConnectionUiState

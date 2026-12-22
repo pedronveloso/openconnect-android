@@ -50,16 +50,6 @@ internal val libraries = listOf(
         "Copyright 1996-2023 Daniel Stenberg and contributors. curl license",
     ),
     Credit(
-        "China Operator IP",
-        "https://github.com/gaoyifan/china-operator-ip",
-        "Copyright 2017 Yifan Gao. MIT. The mainland China address ranges.",
-    ),
-    Credit(
-        "Domain List Community",
-        "https://github.com/v2fly/domain-list-community",
-        "Copyright 2018-2019 V2Ray. MIT. The starter list of direct sites.",
-    ),
-    Credit(
         "AndroidX and Jetpack Compose",
         "https://developer.android.com/jetpack",
         "Copyright The Android Open Source Project. Apache License 2.0",

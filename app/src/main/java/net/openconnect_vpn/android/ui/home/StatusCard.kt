@@ -176,7 +176,8 @@ private fun ColumnScope.Connected(state: ConnectionUiState.Connected, onDisconne
         InfoRow(
             R.drawable.ic_dns,
             stringResource(R.string.server_label),
-            state.server + "\n" + state.serverLocation.ifBlank { stringResource(R.string.location_not_provided) },
+            listOf(state.server, state.gateway).filter { it.isNotEmpty() }.joinToString("\n") + "\n" +
+                state.serverLocation.ifBlank { stringResource(R.string.location_not_provided) },
         )
         if (state.address.isNotEmpty()) {
             InfoRow(R.drawable.ic_lan, stringResource(R.string.vpn_ip_label), state.address)
