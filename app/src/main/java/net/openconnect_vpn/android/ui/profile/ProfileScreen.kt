@@ -230,7 +230,7 @@ private fun RoutingSection(state: ProfileUiState, actions: ProfileActions, modif
         NavigationRow(
             title = stringResource(R.string.direct_title),
             supportingText = stringResource(
-                directSummaryRes(state.isOn(ProfileSettings.DIRECT_SITES), state.isOn(ProfileSettings.DIRECT_CHINA_RANGES)),
+                directSummaryRes(state.isOn(ProfileSettings.DIRECT_SITES)),
             ),
             onClick = actions::openDirect,
         )

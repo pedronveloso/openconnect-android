@@ -28,12 +28,22 @@ object ProfileSettings {
     const val ROUTES = "split_tunnel_mode"
     const val ROUTE_NETWORKS = "split_tunnel_networks"
     const val DIRECT_SITES = "direct_sites"
-    const val DIRECT_BUNDLED = "direct_sites_bundled"
-    const val DIRECT_CHINA_RANGES = "direct_china_ranges"
     const val DIRECT_LIST = "direct_sites_list"
 
-    /** The addresses the sites resolved to, one range per line. The connection reads this, it does not look names up. */
-    const val DIRECT_RESOLVED = "direct_sites_resolved"
+    /** The sites of the list that are switched off, one name per line. */
+    const val DIRECT_OFF = "direct_sites_off"
+
+    /** The addresses each site was found at, one site per line. The connection reads this when it cannot look names up. */
+    const val DIRECT_ADDRESSES = "direct_sites_addresses"
+
+    /** Addresses added from the site test, one site per line, in the same format. They are kept when a lookup finds others. */
+    const val DIRECT_EXTRA = "direct_sites_extra"
+
+    /** When the addresses were looked up, in milliseconds. */
+    const val DIRECT_ADDRESSES_AT = "direct_sites_addresses_at"
+
+    /** Keys of settings that no longer exist, removed from the profiles that still have them. */
+    private val removedKeys = listOf("direct_china_ranges", "direct_sites_resolved")
 
     /** Text settings. The server and the name are given when a profile is made. */
     val textDefaults: Map<String, String> = mapOf(
@@ -51,8 +61,11 @@ object ProfileSettings {
         CSD_WRAPPER to "",
         ROUTES to "auto",
         ROUTE_NETWORKS to "",
-        DIRECT_LIST to "",
-        DIRECT_RESOLVED to "",
+        // a new profile starts with the sites that were seen going direct
+        DIRECT_LIST to DirectDomains.formatHosts(DirectSites.starter),
+        DIRECT_OFF to "",
+        DIRECT_ADDRESSES to "",
+        DIRECT_EXTRA to "",
     )
 
     val switchDefaults: Map<String, Boolean> = mapOf(
@@ -63,8 +76,6 @@ object ProfileSettings {
         DPD_OVERRIDE to false,
         USER_AGENT_OVERRIDE to false,
         DIRECT_SITES to false,
-        DIRECT_BUNDLED to true,
-        DIRECT_CHINA_RANGES to false,
     )
 
     /**
@@ -73,6 +84,16 @@ object ProfileSettings {
      */
     fun applyDefaults(prefs: SharedPreferences) {
         prefs.edit {
+            removedKeys.filter(prefs::contains).forEach(::remove)
+            // the starter sites used to be a separate list with its own switches: they are now part of the list
+            if (prefs.contains("direct_sites_bundled")) {
+                val off = DirectDomains.parseHosts(prefs.getString("direct_sites_bundled_off", "").orEmpty())
+                val starters = if (prefs.getBoolean("direct_sites_bundled", true)) DirectSites.starter.filter { it !in off } else emptyList()
+                val own = DirectDomains.parseHosts(prefs.getString(DIRECT_LIST, "").orEmpty())
+                putString(DIRECT_LIST, DirectDomains.formatHosts((own + starters).distinct()))
+                remove("direct_sites_bundled")
+                remove("direct_sites_bundled_off")
+            }
             textDefaults.filterKeys { !prefs.contains(it) }.forEach { (key, value) -> putString(key, value) }
             switchDefaults.filterKeys { !prefs.contains(it) }.forEach { (key, value) -> putBoolean(key, value) }
         }

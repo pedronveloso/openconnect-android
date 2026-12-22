@@ -23,7 +23,12 @@ object ProfileServers {
                 .joinToString("") { "%02x".format(it) }
             "ENDPOINT-$hash-"
         }
-        return ServerSession(selection.selected.address, selection.location(selection.selected).label, scope)
+        return ServerSession(
+            selection.selected.address,
+            selection.location(selection.selected).label,
+            scope,
+            selection.selected.name,
+        )
     }
 
     fun read(prefs: SharedPreferences): ProfileServer = read(prefs.all)
@@ -86,7 +91,13 @@ private fun isSignInKey(key: String): Boolean =
         key == "authgroup" || key == "password_field" || key == "password_field_save"
 
 /** The address, display location and sign-in namespace are fixed for an entire VPN session. */
-data class ServerSession(val address: String, val location: String, private val scope: String) {
+data class ServerSession(
+    val address: String,
+    val location: String,
+    private val scope: String,
+    /** What the server list calls it; may be blank. */
+    val name: String = "",
+) {
     fun key(key: String): String = if (isSignInKey(key)) scope + key else key
 
     fun signInPreferences(prefs: SharedPreferences): Map<String, *> = prefs.all

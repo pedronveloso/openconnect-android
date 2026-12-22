@@ -132,7 +132,7 @@ fun HomeScreen(state: HomeUiState, actions: HomeActions, modifier: Modifier = Mo
                         )
                         NavigationRow(
                             title = stringResource(R.string.direct_title),
-                            supportingText = stringResource(directSummaryRes(profile.directSites, profile.directChina)),
+                            supportingText = stringResource(directSummaryRes(profile.directSites)),
                             icon = R.drawable.ic_public,
                             onClick = { actions.openDirect(profile.uuid) },
                         )

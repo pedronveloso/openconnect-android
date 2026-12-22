@@ -54,6 +54,7 @@ class VpnRepository {
             startTimeMillis = service.startTime?.time ?: 0,
             server = service.sessionServer?.address ?: service.serverName.orEmpty(),
             serverLocation = service.sessionServer?.location.orEmpty(),
+            gateway = service.serverName.orEmpty().takeUnless { it == service.sessionServer?.address }.orEmpty(),
             address = ip?.addr ?: ip?.netmask6.orEmpty(),
             rxBytes = stats.rxBytes,
             txBytes = stats.txBytes,

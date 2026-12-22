@@ -2,7 +2,6 @@ package net.openconnect_vpn.android.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -38,37 +37,44 @@ class DirectDomainsTest {
     }
 
     @Test
-    fun acceptsRangesOfBothFamilies() {
-        val ranges = DirectDomains.parseRanges("# x\n1.2.4.0/24\n1.2.4.0/24\n2400:3200::/32\n".encodeToByteArray())
-
-        assertNotNull(ranges)
-        assertEquals(listOf(Cidr("1.2.4.0", 24)), ranges!!.ipv4)
-        assertEquals(listOf(Cidr("2400:3200::", 32)), ranges.ipv6)
+    fun theStarterSitesAreUsableHostnames() {
+        val hosts = DirectSites.starter
+        assertTrue(hosts.isNotEmpty())
+        assertEquals(hosts, hosts.distinct())
+        hosts.forEach { assertEquals(it, DirectDomains.normalizeHost(it)) }
     }
 
     @Test
-    fun refusesUnusableRangeLists() {
-        listOf(
-            "",
-            "1.2.4.0/24\n",
-            "2400::/32\n",
-            "1.2.4.0/24\nnope\n2400::/32\n",
-            "0.0.0.0/0\n2400::/32\n",
-            "1.2.4.0/24\n::/0\n",
-            "1.2.4.0/33\n2400::/32\n",
-        ).forEach { assertNull(it, DirectDomains.parseRanges(it.encodeToByteArray())) }
-        assertNull(DirectDomains.parseRanges(ByteArray(DirectDomains.MAX_RANGE_BYTES + 1) { '\n'.code.toByte() }))
+    fun addressesAreKeptPerSite() {
+        val sites = listOf(
+            ResolvedSite("www.baidu.com", listOf(Cidr("110.242.68.4", 32), Cidr("240e:ff:f100:43::20", 128))),
+            ResolvedSite("empty.example.cn", emptyList()),
+        )
+        val text = DirectSites.formatAddresses(sites)
+
+        assertEquals(mapOf("www.baidu.com" to sites[0].addresses), DirectSites.parseAddresses(text))
     }
 
     @Test
-    fun theBundledListsAreUsable() {
-        val dir = java.io.File("src/main/assets")
-        val ranges = DirectDomains.parseRanges(java.io.File(dir, "china-routes.txt").readBytes())
-        assertNotNull(ranges)
-        assertTrue(ranges!!.ipv4.size > 1000)
-        val hosts = DirectDomains.parseHosts(java.io.File(dir, "direct-domains.txt").readText())
-        assertTrue("baidu.com" in hosts)
-        assertEquals(java.io.File(dir, "direct-domains.txt").readLines().count { it.isNotBlank() && !it.startsWith("#") }, hosts.size)
+    fun anOlderListOfBareRangesIsIgnored() {
+        assertEquals(emptyMap<String, List<Cidr>>(), DirectSites.parseAddresses("183.47.121.90/32\n240e:ff::1/128\n"))
+        assertEquals(emptyMap<String, List<Cidr>>(), DirectSites.parseAddresses("not a host\t1.2.3.4/32\n"))
+    }
+
+    @Test
+    fun anAddressIsWidenedToItsBlock() {
+        assertEquals(Cidr("110.242.68.0", 24), DirectDomains.block(Cidr("110.242.68.4", 32)))
+        val v6 = DirectDomains.block(Cidr("240e:ff:f100:43::20", 128))
+        assertEquals(48, v6.length)
+        assertTrue(DirectDomains.literal("240e:ff:f100::")!!.contentEquals(DirectDomains.literal(v6.address)!!))
+        assertEquals(Cidr("1.2.4.0", 22), DirectDomains.block(Cidr("1.2.4.0", 22)))
+    }
+
+    @Test
+    fun aSingleAddressIsShownWithoutItsLength() {
+        assertEquals("110.242.68.4", Cidr("110.242.68.4", 32).display)
+        assertEquals("240e:ff::1", Cidr("240e:ff::1", 128).display)
+        assertEquals("1.2.4.0/24", Cidr("1.2.4.0", 24).display)
     }
 
     @Test

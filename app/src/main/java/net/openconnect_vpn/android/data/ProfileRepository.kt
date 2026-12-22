@@ -17,7 +17,6 @@ data class Profile(
     val serverLocation: String = "",
     val serverName: String = server,
     val directSites: Boolean = false,
-    val directChina: Boolean = false,
 )
 
 /** Reads and changes the profiles that [ProfileManager] keeps. */
@@ -58,7 +57,6 @@ class ProfileRepository {
             serverLocation = server.location(server.selected).label,
             serverName = server.selected.name,
             directSites = mPrefs.getBoolean(ProfileSettings.DIRECT_SITES, false),
-            directChina = mPrefs.getBoolean(ProfileSettings.DIRECT_CHINA_RANGES, false),
         )
     }
 }

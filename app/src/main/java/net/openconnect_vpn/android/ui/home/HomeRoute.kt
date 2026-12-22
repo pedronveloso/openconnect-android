@@ -20,7 +20,7 @@ import net.openconnect_vpn.android.data.ProfileServer
 fun HomeRoute(
     viewModel: HomeViewModel,
     onOpenApps: (uuid: String, live: Boolean) -> Unit,
-    onOpenDirect: (uuid: String, live: Boolean) -> Unit,
+    onOpenDirect: (uuid: String) -> Unit,
     onOpenLog: () -> Unit,
     onEditProfile: (uuid: String) -> Unit,
     onOpenSettings: () -> Unit,
@@ -68,7 +68,7 @@ fun HomeRoute(
             // changes made to the connected profile can be applied to its own connection
             override fun openApps(uuid: String) = latest.value.let { onOpenApps(uuid, it.connected && it.currentUuid == uuid) }
 
-            override fun openDirect(uuid: String) = latest.value.let { onOpenDirect(uuid, it.connected && it.currentUuid == uuid) }
+            override fun openDirect(uuid: String) = onOpenDirect(uuid)
 
             override fun openLog() = onOpenLog()
 

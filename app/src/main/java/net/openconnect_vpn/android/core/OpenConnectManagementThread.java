@@ -61,6 +61,7 @@ import net.openconnect_vpn.android.data.Cidr;
 import net.openconnect_vpn.android.data.DirectDomains;
 import net.openconnect_vpn.android.data.DirectRoutes;
 import net.openconnect_vpn.android.data.DirectSites;
+import net.openconnect_vpn.android.data.ResolvedSite;
 import net.openconnect_vpn.android.data.TwoStepLogin;
 import net.openconnect_vpn.android.data.ServerSession;
 
@@ -663,9 +664,12 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 		}
 		mResolveDirect = false;
 		mDirectExcluded = excluded;
-		log("Direct websites: " + excluded + " ranges left out (" + direct.getChinaCount()
-				+ " China, " + direct.getAddressCount() + " addresses of " + direct.getHostCount() + " sites"
-				+ (direct.getDroppedCount() > 0 ? ", " + direct.getDroppedCount() + " kept in for DNS" : "") + ")");
+		log("Direct websites: " + excluded + " ranges left out (" + direct.getAddressCount() + " addresses, widened to /24 or /48), for " + direct.getHostCount() + " sites"
+				+ (direct.getDroppedCount() > 0 ? ", " + direct.getDroppedCount() + " kept in for DNS" : "")
+				+ (direct.getTruncatedCount() > 0 ? ", " + direct.getTruncatedCount() + " more not taken (limit)" : ""));
+		for (ResolvedSite site : direct.getSites()) {
+			log("Direct websites: " + site.getHost() + " " + site.getAddresses().size() + " addresses");
+		}
 		if (direct.getHostCount() > 0 && direct.getAddressCount() == 0) {
 			log("Direct websites: no addresses found for the listed sites; no network outside the VPN answered");
 		}

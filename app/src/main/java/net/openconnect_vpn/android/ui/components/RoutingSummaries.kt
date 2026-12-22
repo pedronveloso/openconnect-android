@@ -27,8 +27,7 @@ fun appsSummaryText(mode: String, count: Int): String = when (appsSummary(mode, 
 }
 
 @StringRes
-fun directSummaryRes(sites: Boolean, china: Boolean): Int = when {
+fun directSummaryRes(sites: Boolean): Int = when {
     !sites -> R.string.direct_summary_off
-    china -> R.string.direct_summary_china
     else -> R.string.direct_summary_sites
 }
