@@ -50,7 +50,7 @@ class ProfileRepository {
         val server = ProfileServers.read(mPrefs)
         return Profile(
             uuid = uuidString,
-            name = name,
+            name = checkNotNull(name),
             server = server.selected.address,
             appMode = mPrefs.getString("per_app_mode", "all") ?: "all",
             appCount = mPrefs.getStringSet("per_app_list", emptySet())?.size ?: 0,

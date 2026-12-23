@@ -24,6 +24,8 @@
 
 package net.openconnect_vpn.android.core;
 
+import androidx.annotation.NonNull;
+
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -51,7 +53,7 @@ public class DeviceStateReceiver extends BroadcastReceiver {
     private boolean mKeepaliveActive;
     private boolean mPaused;
 
-    public DeviceStateReceiver(OpenVPNManagement management, SharedPreferences prefs) {
+    public DeviceStateReceiver(@NonNull OpenVPNManagement management, @NonNull SharedPreferences prefs) {
         super();
         mManagement = management;
         mPrefs = prefs;

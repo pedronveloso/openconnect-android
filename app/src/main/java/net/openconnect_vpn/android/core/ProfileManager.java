@@ -24,6 +24,9 @@
 
 package net.openconnect_vpn.android.core;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -46,6 +49,7 @@ import android.util.Log;
 public class ProfileManager {
 	public static final String TAG = "OpenConnect";
 
+	@NonNull
 	public static String fileSelectKeys[] =
 		{ "ca_certificate", "user_certificate", "private_key", "custom_csd_wrapper" };
 
@@ -59,7 +63,7 @@ public class ProfileManager {
 
 	private static VpnProfile mLastConnectedVpn=null;
 
-	public static void init(Application context) {
+	public static void init(@NonNull Application context) {
 		mContext = context;
 		mAppPrefs = PreferenceManager.getDefaultSharedPreferences(context);
 		mProfiles = new HashMap<String, VpnProfile>();
@@ -83,16 +87,19 @@ public class ProfileManager {
 	    }
 	}
 
+	@NonNull
 	public synchronized static Collection<VpnProfile> getProfiles() {
 		init(mContext);
 		return mProfiles.values();
 	}
 
-	public synchronized static VpnProfile get(String key) {
+	@Nullable
+	public synchronized static VpnProfile get(@Nullable String key) {
 		return key == null ? null : mProfiles.get(key);
 	}
 
-	public static String getPrefsName(String uuid) {
+	@NonNull
+	public static String getPrefsName(@NonNull String uuid) {
 		return PROFILE_PFX + uuid;
 	}
 
@@ -162,7 +169,8 @@ public class ProfileManager {
 	}
 
 	@SuppressLint("ApplySharedPref")
-	public synchronized static VpnProfile create(String hostname) {
+	@NonNull
+	public synchronized static VpnProfile create(@NonNull String hostname) {
 		String profName;
 
 		// generate a non-conflicting name if necessary
@@ -184,7 +192,8 @@ public class ProfileManager {
 		return profile;
 	}
 
-	public synchronized static VpnProfile getProfileByName(String name) {
+	@Nullable
+	public synchronized static VpnProfile getProfileByName(@NonNull String name) {
 		String lower = name.toLowerCase(Locale.getDefault());
 		for (VpnProfile vpnp : mProfiles.values()) {
 			String vname = vpnp.getName().toLowerCase(Locale.getDefault());
@@ -199,11 +208,12 @@ public class ProfileManager {
 		return 	"cert." + profile.getUUIDString() + "." + key;
 	}
 
+	@NonNull
 	public static String getCertPath() {
 		return mContext.getFilesDir().getPath() + File.separator;
 	}
 
-	public synchronized static void deleteFilePref(VpnProfile profile, String key) {
+	public synchronized static void deleteFilePref(@NonNull VpnProfile profile, @NonNull String key) {
 		String oldVal = profile.mPrefs.getString(key, null);
 		if (getCertFilename(profile, key).equals(oldVal)) {
 			File f = new File(getCertPath() + oldVal);
@@ -213,7 +223,8 @@ public class ProfileManager {
 		}
 	}
 
-	public synchronized static String storeFilePref(VpnProfile profile, String key, Uri fromPath) {
+	@Nullable
+	public synchronized static String storeFilePref(@NonNull VpnProfile profile, @NonNull String key, @NonNull Uri fromPath) {
 		String filename = getCertFilename(profile, key);
 		String toPath = getCertPath() + filename;
 
@@ -241,7 +252,7 @@ public class ProfileManager {
 		}
 	}
 
-	public synchronized static boolean delete(String uuid) {
+	public synchronized static boolean delete(@NonNull String uuid) {
 		VpnProfile profile = get(uuid);
 		if (profile == null) {
 			Log.w(TAG, "error looking up profile " + uuid);
@@ -273,13 +284,14 @@ public class ProfileManager {
 			.apply();
 	}
 
-	public synchronized static void setConnectedVpnProfile(VpnProfile connectedProfile) {
+	public synchronized static void setConnectedVpnProfile(@NonNull VpnProfile connectedProfile) {
 		mLastConnectedVpn = connectedProfile;
 		mAppPrefs.edit()
 			.putString(ON_BOOT_PROFILE, connectedProfile.getUUIDString())
 			.apply();
 	}
 
+	@Nullable
 	public static VpnProfile getLastConnectedVpn() {
 		return mLastConnectedVpn;
 	}

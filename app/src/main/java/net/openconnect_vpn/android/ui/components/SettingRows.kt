@@ -1,5 +1,6 @@
 package net.openconnect_vpn.android.ui.components
 
+import androidx.annotation.ArrayRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
@@ -122,12 +124,14 @@ fun TextSettingRow(
 @Composable
 fun ChoiceRow(
     title: String,
-    labels: List<String>,
-    values: List<String>,
+    @ArrayRes labelsRes: Int,
+    @ArrayRes valuesRes: Int,
     selected: String,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val labels = stringArrayResource(labelsRes)
+    val values = stringArrayResource(valuesRes)
     var choosing by rememberSaveable { mutableStateOf(false) }
     ActionRow(
         title = title,

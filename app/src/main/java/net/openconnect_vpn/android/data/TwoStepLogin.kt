@@ -25,8 +25,8 @@ class TwoStepLogin {
     }
 
     companion object {
-        private val AuthForm.inputs: List<FormOpt>
-            get() = opts.filter {
+        private fun singleInput(form: AuthForm): FormOpt? =
+            form.opts.singleOrNull {
                 (it.flags and LibOpenConnect.OC_FORM_OPT_IGNORE.toLong()) == 0L &&
                     (it.type == LibOpenConnect.OC_FORM_OPT_TEXT || it.type == LibOpenConnect.OC_FORM_OPT_PASSWORD)
             }
@@ -48,9 +48,8 @@ class TwoStepLogin {
         private const val SAVE_FLAG = "savePass"
 
         /** A first step: the username and nothing else to type. */
-        @JvmStatic
         fun asksOnlyForUsername(form: AuthForm): Boolean {
-            val only = form.inputs.singleOrNull() ?: return false
+            val only = singleInput(form) ?: return false
             return only.type == LibOpenConnect.OC_FORM_OPT_TEXT && only.name == "username"
         }
 
@@ -58,9 +57,8 @@ class TwoStepLogin {
          * A second step the held password may answer: nothing but the password, and
          * no complaint. A one-time code or a challenge goes to the user instead.
          */
-        @JvmStatic
         fun asksOnlyForPassword(form: AuthForm): Boolean {
-            val only = form.inputs.singleOrNull() ?: return false
+            val only = singleInput(form) ?: return false
             return only.type == LibOpenConnect.OC_FORM_OPT_PASSWORD && only.name == "password" &&
                 form.error.isNullOrEmpty()
         }

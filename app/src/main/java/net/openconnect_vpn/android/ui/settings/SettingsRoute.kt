@@ -51,6 +51,8 @@ fun SettingsRoute(
     }
 
     val actions = remember(context, prefs, permission, onClose) {
+        val readState = { read(context, prefs) }
+        val openNotificationSettings = context::openNotificationSettings
         object : SettingsActions {
             override fun back() = onClose()
 
@@ -62,19 +64,19 @@ fun SettingsRoute(
 
             override fun setStatusNotification(on: Boolean) {
                 prefs.edit { putBoolean(OpenVpnService.PREF_STATUS_NOTIFICATION, on) }
-                state = read(context, prefs)
+                state = readState()
                 if (on && state.notificationsBlocked) allowNotifications()
             }
 
             override fun setLogTime(value: String) {
                 prefs.edit { putString("timestamp_format", value) }
-                state = read(context, prefs)
+                state = readState()
             }
 
             /** A running connection is told to read these again. */
             private fun setForSession(key: String, on: Boolean) {
                 prefs.edit(commit = true) { putBoolean(key, on) }
-                state = read(context, prefs)
+                state = readState()
                 context.sendBroadcast(
                     Intent(DeviceStateReceiver.PREF_CHANGED).setPackage(context.packageName),
                     Manifest.permission.ACCESS_NETWORK_STATE,
@@ -88,7 +90,7 @@ fun SettingsRoute(
                 ) {
                     permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                 } else {
-                    context.openNotificationSettings()
+                    openNotificationSettings()
                 }
             }
         }

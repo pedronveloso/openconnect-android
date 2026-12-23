@@ -17,6 +17,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.State
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toPersistentList
 import net.openconnect_vpn.android.data.DirectDomains
 import net.openconnect_vpn.android.data.RouteProbe
 import androidx.compose.foundation.layout.padding
@@ -105,6 +107,8 @@ fun SitesScreen(
     modifier: Modifier = Modifier,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
 ) {
+    val hosts = remember(state.own) { state.own.toPersistentList() }
+    val covered = remember(state.covered) { state.covered.toPersistentList() }
     Scaffold(
         modifier = modifier
             .fillMaxSize()
@@ -132,7 +136,7 @@ fun SitesScreen(
             Notes(state, testing = true)
             SectionCard {
                 Summary(state)
-                TestAll(board, state.own, state.canTest, state.covered, actions::testAll, actions::addDirect)
+                TestAll(board, hosts, state.canTest, covered, actions::testAll, actions::addDirect)
                 AddField(state, actions)
                 state.rows.forEach { row ->
                     key(row.host) {
@@ -140,7 +144,7 @@ fun SitesScreen(
                             row = row,
                             probe = board.state(row.host),
                             canTest = state.canTest,
-                            covered = state.covered,
+                            covered = covered,
                             directOn = state.enabled,
                             looked = state.lookedUpAt != null,
                             onSwitch = { actions.setSite(row.host, it) },
@@ -160,7 +164,7 @@ fun SitesScreen(
                                 host = host,
                                 probe = board.state(host),
                                 canTest = state.canTest,
-                                covered = state.covered,
+                                covered = covered,
                                 directOn = state.enabled,
                                 onTest = { actions.test(host) },
                                 onAddToList = { actions.addToList(host) },
@@ -243,15 +247,15 @@ private fun isCovered(address: String, covered: List<Cidr>): Boolean =
 @Composable
 private fun TestAll(
     board: ProbeBoard,
-    hosts: List<String>,
+    hosts: ImmutableList<String>,
     canTest: Boolean,
-    covered: List<Cidr>,
+    covered: ImmutableList<Cidr>,
     onClick: () -> Unit,
     onAddAll: (List<RouteProbe.Result>) -> Unit,
 ) {
     val probes = hosts.map { board.state(it).value }
     val testing = probes.count { it == Probe.Testing }
-    val results = probes.mapNotNull { (it as? Probe.Done)?.result }
+    val results = probes.mapNotNull { (it as? Probe.Done)?.result }.toPersistentList()
     Column(
         Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -279,7 +283,7 @@ private fun TestAll(
 
 @Composable
 @ReadOnlyComposable
-private fun summary(results: List<RouteProbe.Result>): String {
+private fun summary(results: ImmutableList<RouteProbe.Result>): String {
     val direct = results.count { it.outcome == RouteProbe.Outcome.Direct }
     val vpn = results.count { it.outcome == RouteProbe.Outcome.Vpn }
     val none = results.count { it.outcome == RouteProbe.Outcome.Unreachable }
@@ -348,7 +352,7 @@ private fun SiteItem(
     row: SiteRow,
     probe: State<Probe>,
     canTest: Boolean,
-    covered: List<Cidr>,
+    covered: ImmutableList<Cidr>,
     directOn: Boolean,
     looked: Boolean,
     onSwitch: (Boolean) -> Unit,
@@ -380,7 +384,11 @@ private fun SiteItem(
                 )
                 Probing(row.host, probe, covered, directOn, onSendDirect)
                 if (expanded) {
-                    if (!addresses.isNullOrEmpty()) AddressList(addresses)
+                    if (!addresses.isNullOrEmpty()) {
+                        Column(Modifier.padding(top = 4.dp)) {
+                            addresses.forEach { Text(it.display, style = MaterialTheme.typography.bodySmall) }
+                        }
+                    }
                     TextButton(
                         onClick = { confirming = true },
                         modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -418,7 +426,7 @@ private fun TriedItem(
     host: String,
     probe: State<Probe>,
     canTest: Boolean,
-    covered: List<Cidr>,
+    covered: ImmutableList<Cidr>,
     directOn: Boolean,
     onTest: () -> Unit,
     onAddToList: () -> Unit,
@@ -478,7 +486,7 @@ private fun TestButton(host: String, probe: State<Probe>, canTest: Boolean, onTe
 private fun Probing(
     host: String,
     probe: State<Probe>,
-    covered: List<Cidr>,
+    covered: ImmutableList<Cidr>,
     directOn: Boolean,
     onSendDirect: (RouteProbe.Result) -> Unit,
 ) {
@@ -526,13 +534,6 @@ private fun Outcome(result: RouteProbe.Result) {
     ) {
         Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
         Text(text, color = color, style = MaterialTheme.typography.labelLarge)
-    }
-}
-
-@Composable
-private fun AddressList(addresses: List<Cidr>) {
-    Column(Modifier.padding(top = 4.dp)) {
-        addresses.forEach { Text(it.display, style = MaterialTheme.typography.bodySmall) }
     }
 }
 

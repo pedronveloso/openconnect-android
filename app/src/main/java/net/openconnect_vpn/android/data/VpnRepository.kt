@@ -23,12 +23,10 @@ class VpnRepository {
 
     fun attach(activity: Activity) {
         val meter = TrafficMeter()
-        connector = object : VPNConnector(activity, true) {
-            override fun onUpdate(service: OpenVpnService) {
-                service.startActiveDialog(activity)
-                mutableSnapshot.value = read(activity, service, meter)
-                    .withClock(System.currentTimeMillis())
-            }
+        connector = VPNConnector(activity, true) { service ->
+            service.startActiveDialog(activity)
+            mutableSnapshot.value = read(activity, service, meter)
+                .withClock(System.currentTimeMillis())
         }
     }
 

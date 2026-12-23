@@ -24,6 +24,9 @@
 
 package net.openconnect_vpn.android.core;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
 import java.io.Serializable;
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -59,16 +62,18 @@ public class VPNLogItem implements Serializable {
 		return mLevel;
 	}
 
+	@NonNull
 	public String getMessage() {
 		return mMsg;
 	}
 
-	public VPNLogItem(int level, String msg) {
+	public VPNLogItem(int level, @NonNull String msg) {
 		this.mLevel = level;
 		this.mMsg = msg;
 	}
 
-	public String format(Context context, String timeFormat) {
+	@NonNull
+	public String format(@Nullable Context context, @NonNull String timeFormat) {
 		String pfx = "";
 		if (!timeFormat.equals("none")) {
 			Date d = new Date(mLogtime);

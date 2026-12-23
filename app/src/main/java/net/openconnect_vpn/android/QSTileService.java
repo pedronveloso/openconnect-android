@@ -37,12 +37,7 @@ public class QSTileService extends TileService {
     @Override
     public void onStartListening() {
         super.onStartListening();
-        mConn = new VPNConnector(this, true) {
-            @Override
-            public void onUpdate(OpenVpnService service) {
-                updateState(service);
-            }
-        };
+        mConn = new VPNConnector(this, true, this::updateState);
     }
 
     @Override

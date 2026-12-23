@@ -26,14 +26,12 @@ class LogViewModel(application: Application) : AndroidViewModel(application) {
     @SuppressLint("StaticFieldLeak")
     private var listening: OpenVpnService? = null
 
-    private val connector = object : VPNConnector(application, false) {
-        override fun onUpdate(service: OpenVpnService) {
-            if (listening !== service) {
-                listening?.setLogListener(null)
-                listening = service
-                service.setLogListener { read(service) }
-                read(service)
-            }
+    private val connector = VPNConnector(application, false) { service ->
+        if (listening !== service) {
+            listening?.setLogListener(null)
+            listening = service
+            service.setLogListener { read(service) }
+            read(service)
         }
     }
 

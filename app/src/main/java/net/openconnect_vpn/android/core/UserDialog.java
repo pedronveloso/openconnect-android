@@ -24,6 +24,9 @@
 
 package net.openconnect_vpn.android.core;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
 import java.util.HashMap;
 
 import android.content.Context;
@@ -35,14 +38,16 @@ public abstract class UserDialog {
 
 	private Object mResult;
 	private boolean mDialogUp;
+	@NonNull
 	protected SharedPreferences mPrefs;
 
 	private static HashMap<String,DeferredPref> mDeferredPrefs = new HashMap<String,DeferredPref>();
 
-	public UserDialog(SharedPreferences prefs) {
+	public UserDialog(@NonNull SharedPreferences prefs) {
 		mPrefs = prefs;
 	}
 
+	@NonNull
 	public Object waitForResponse() {
 		synchronized (this) {
 			while (mResult == null) {
@@ -55,7 +60,7 @@ public abstract class UserDialog {
 		}
 	}
 
-	protected void finish(Object result) {
+	protected void finish(@NonNull Object result) {
 		synchronized (this) {
 			if (mDialogUp) {
 				mResult = result;
@@ -112,11 +117,12 @@ public abstract class UserDialog {
 		mDeferredPrefs.clear();
 	}
 
-	protected void setStringPref(String key, String value) {
+	protected void setStringPref(@NonNull String key, @Nullable String value) {
 		mDeferredPrefs.put(key, new DeferredStringPref(mPrefs, key, value));
 	}
 
-	protected String getStringPref(String key) {
+	@Nullable
+	protected String getStringPref(@NonNull String key) {
 		try {
 			DeferredStringPref p = (DeferredStringPref)mDeferredPrefs.get(key);
 			return p.value;
@@ -126,11 +132,11 @@ public abstract class UserDialog {
 		return mPrefs.getString(key, "");
 	}
 
-	protected void setBooleanPref(String key, boolean value) {
+	protected void setBooleanPref(@NonNull String key, boolean value) {
 		mDeferredPrefs.put(key, new DeferredBooleanPref(mPrefs, key, value));
 	}
 
-	protected boolean getBooleanPref(String key) {
+	protected boolean getBooleanPref(@NonNull String key) {
 		try {
 			DeferredBooleanPref p = (DeferredBooleanPref)mDeferredPrefs.get(key);
 			return p.value;
@@ -141,18 +147,19 @@ public abstract class UserDialog {
 	}
 
 	// Render the dialog; called from the UI thread.  May not block.
-	public void onStart(Context context) {
+	public void onStart(@NonNull Context context) {
 		mDialogUp = true;
 		Log.d(TAG, "rendering user dialog");
 	}
 
 	// Dismiss a pending dialog, e.g. if the Activity is being torn down.  Called from the UI thread.
-	public void onStop(Context context) {
+	public void onStop(@NonNull Context context) {
 		mDialogUp = false;
 		Log.d(TAG, "tearing down user dialog");
 	}
 
 	// See if the dialog can be safely skipped based on SharedPreferences.  Called from the background thread.
+	@Nullable
 	public Object earlyReturn() {
 		if (Log.isLoggable(TAG, Log.DEBUG)) {
 			Log.d(TAG, (mResult == null ? "not skipping" : "skipping") + " user dialog");

@@ -51,6 +51,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toPersistentList
 import net.openconnect_vpn.android.R
 import net.openconnect_vpn.android.core.VPNLog
 import net.openconnect_vpn.android.data.LogLine
@@ -75,7 +77,8 @@ interface LogActions {
 @Composable
 fun LogScreen(state: LogUiState, actions: LogActions, modifier: Modifier = Modifier) {
     val list = rememberLazyListState()
-    val shown = remember(state.lines, state.filter, state.query) { state.shown }
+    val lines = remember(state.lines) { state.lines.toPersistentList() }
+    val shown = remember(state.lines, state.filter, state.query) { state.shown.toPersistentList() }
     var follow by rememberSaveable { mutableStateOf(true) }
     val scope = rememberCoroutineScope()
 
@@ -109,7 +112,7 @@ fun LogScreen(state: LogUiState, actions: LogActions, modifier: Modifier = Modif
                         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back))
                     }
                 },
-                actions = { LogMenu(state.lines, actions) },
+                actions = { LogMenu(lines, actions) },
             )
         },
         floatingActionButton = {
@@ -174,7 +177,7 @@ private fun Filters(state: LogUiState, actions: LogActions, modifier: Modifier =
 
 @Composable
 private fun Lines(
-    lines: List<LogLine>,
+    lines: ImmutableList<LogLine>,
     timeFormat: LogTime,
     list: LazyListState,
     onCopy: (String) -> Unit,
@@ -232,7 +235,7 @@ private fun Line(line: LogLine, timeFormat: LogTime, onLongClick: () -> Unit, mo
 }
 
 @Composable
-private fun LogMenu(lines: List<LogLine>, actions: LogActions, modifier: Modifier = Modifier) {
+private fun LogMenu(lines: ImmutableList<LogLine>, actions: LogActions, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
     Box(modifier, contentAlignment = Alignment.Center) {
         IconButton(onClick = { open = true }) {

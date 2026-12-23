@@ -25,6 +25,9 @@
 
 package net.openconnect_vpn.android.core;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
 import android.content.Context;
 import android.text.TextUtils;
 
@@ -40,7 +43,8 @@ import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 
 public class X509Utils {
-	public static Certificate getCertificateFromFile(String certfilename) throws FileNotFoundException, CertificateException {
+	@NonNull
+	public static Certificate getCertificateFromFile(@NonNull String certfilename) throws FileNotFoundException, CertificateException {
 		CertificateFactory certFact = CertificateFactory.getInstance("X.509");
 
 		InputStream inStream;
@@ -61,7 +65,8 @@ public class X509Utils {
 		return certFact.generateCertificate(inStream);
 	}
 
-	public static String getCertificateFriendlyName (Context c, String filename) {
+	@NonNull
+	public static String getCertificateFriendlyName (@NonNull Context c, @Nullable String filename) {
 		if(!TextUtils.isEmpty(filename)) {
 			try {
 				X509Certificate cert = (X509Certificate) getCertificateFromFile(filename);
@@ -75,7 +80,8 @@ public class X509Utils {
 		return c.getString(R.string.cannotparsecert);
 	}
 
-    public static String getCertificateFriendlyName(X509Certificate cert) {
+    @NonNull
+    public static String getCertificateFriendlyName(@NonNull X509Certificate cert) {
         X500Principal principal = cert.getSubjectX500Principal();
         //byte[] encodedSubject = principal.getEncoded();
         String friendlyName = principal.getName();;

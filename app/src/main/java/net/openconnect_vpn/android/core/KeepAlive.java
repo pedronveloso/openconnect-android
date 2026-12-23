@@ -24,6 +24,8 @@
 
 package net.openconnect_vpn.android.core;
 
+import androidx.annotation.NonNull;
+
 import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
@@ -62,7 +64,7 @@ public class KeepAlive extends BroadcastReceiver {
 
 	private String mDNSHost = "www.google.com";
 
-	public KeepAlive(int seconds, String DNSServer, DeviceStateReceiver deviceStateReceiver) {
+	public KeepAlive(int seconds, @NonNull String DNSServer, @NonNull DeviceStateReceiver deviceStateReceiver) {
 		mBaseDelayMs = seconds * 1000;
 		mDNSServer = DNSServer;
 		mDeviceStateReceiver = deviceStateReceiver;
@@ -173,29 +175,23 @@ public class KeepAlive extends BroadcastReceiver {
 
 		mWakeLock.acquire(mBaseDelayMs); // wakelock should not be acquired for longer than base delay
 		mDeviceStateReceiver.setKeepalive(true);
-		mWorkerHandler.post(new Runnable() {
-			@Override
-			public void run() {
-				// DNS query runs on worker thread
-				DatagramSocket sock = openSocket();
-				final boolean result;
-				if (sock != null) {
-					result = sendDNSQuery(sock);
-					sock.close();
-				} else {
-					result = false;
-				}
-
-				mMainHandler.post(new Runnable() {
-					@Override
-					public void run() {
-						// this runs back on the main thread
-						scheduleNext(context, result ? mBaseDelayMs : (mBaseDelayMs / 2));
-						mDeviceStateReceiver.setKeepalive(false);
-						mWakeLock.release();
-					}
-				});
+		mWorkerHandler.post(() -> {
+			// DNS query runs on worker thread
+			DatagramSocket sock = openSocket();
+			final boolean result;
+			if (sock != null) {
+				result = sendDNSQuery(sock);
+				sock.close();
+			} else {
+				result = false;
 			}
+
+			mMainHandler.post(() -> {
+				// this runs back on the main thread
+				scheduleNext(context, result ? mBaseDelayMs : (mBaseDelayMs / 2));
+				mDeviceStateReceiver.setKeepalive(false);
+				mWakeLock.release();
+			});
 		});
 	}
 
@@ -217,7 +213,7 @@ public class KeepAlive extends BroadcastReceiver {
 		am.set(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + delayMs, mPendingIntent);
 	}
 
-	public void start(Context context) {
+	public void start(@NonNull Context context) {
 		if (mBaseDelayMs == 0) {
 			return;
 		}
@@ -234,7 +230,7 @@ public class KeepAlive extends BroadcastReceiver {
 		scheduleNext(context, mBaseDelayMs);
 	}
 
-	public void stop(Context context) {
+	public void stop(@NonNull Context context) {
 		mConnectionActive = false;
 		if (mPendingIntent != null) {
 			AlarmManager am = (AlarmManager)context.getSystemService(Context.ALARM_SERVICE);
@@ -242,12 +238,7 @@ public class KeepAlive extends BroadcastReceiver {
 			mPendingIntent = null;
 		}
 		if (mWorkerHandler != null) {
-			mWorkerHandler.post(new Runnable() {
-				@Override
-				public void run() {
-					Looper.myLooper().quit();
-				}
-			});
+			mWorkerHandler.post(() -> Looper.myLooper().quit());
 		}
 	}
 };

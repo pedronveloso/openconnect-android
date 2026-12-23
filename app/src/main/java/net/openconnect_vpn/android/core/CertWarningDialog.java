@@ -24,6 +24,9 @@
 
 package net.openconnect_vpn.android.core;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
 import net.openconnect_vpn.android.data.CertificateResponder;
 import net.openconnect_vpn.android.data.Prompt;
 import net.openconnect_vpn.android.data.Prompts;
@@ -37,11 +40,14 @@ public class CertWarningDialog extends UserDialog implements CertificateResponde
 	public static final int RESULT_ONCE = 1;
 	public static final int RESULT_ALWAYS = 2;
 
+	@NonNull
 	public String mHostname;
+	@NonNull
 	public String mCertSHA1;
+	@NonNull
 	public String mReason;
 
-	public CertWarningDialog(SharedPreferences prefs, String hostname, String certSHA1, String reason) {
+	public CertWarningDialog(@NonNull SharedPreferences prefs, @NonNull String hostname, @NonNull String certSHA1, @NonNull String reason) {
 		super(prefs);
 		mHostname = hostname;
 		mCertSHA1 = certSHA1;
@@ -49,18 +55,19 @@ public class CertWarningDialog extends UserDialog implements CertificateResponde
 	}
 
 	@Override
+	@Nullable
 	public Object earlyReturn() {
 		return null;
 	}
 
 	@Override
-	public void onStart(Context context) {
+	public void onStart(@NonNull Context context) {
 		super.onStart(context);
 		Prompts.show(new Prompt.Certificate(mHostname, mReason, mCertSHA1, this));
 	}
 
 	@Override
-	public void onStop(Context context) {
+	public void onStop(@NonNull Context context) {
 		super.onStop(context);
 		Prompts.clear();
 	}

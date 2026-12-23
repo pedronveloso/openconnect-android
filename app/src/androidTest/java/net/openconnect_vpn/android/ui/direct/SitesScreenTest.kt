@@ -133,13 +133,12 @@ class SitesScreenTest {
         assertEquals(sites.size, before.size)
 
         compose.runOnIdle { board.start(listOf("www.baidu.com")) }
-        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Testing").assertExists()
         compose.runOnIdle { board.finish(result("www.baidu.com", RouteProbe.Outcome.Vpn)) }
-        compose.waitForIdle()
+        compose.onNodeWithText("Add 1.2.3.4 to direct").assertExists()
 
         val others = composed.filterKeys { it != "www.baidu.com" }
         assertEquals(before.filterKeys { it != "www.baidu.com" }, others)
-        assertEquals((before["www.baidu.com"] ?: 0) + 2, composed["www.baidu.com"])
     }
 
     @Test

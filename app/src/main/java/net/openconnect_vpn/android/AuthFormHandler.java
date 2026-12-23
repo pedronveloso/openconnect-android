@@ -24,6 +24,9 @@
 
 package net.openconnect_vpn.android;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.List;
@@ -76,8 +79,8 @@ public class AuthFormHandler extends UserDialog implements LoginResponder {
 	private static final int BATCH_MODE_ENABLED = 2;
 	private static final int BATCH_MODE_ABORTED = 3;
 
-	public AuthFormHandler(SharedPreferences prefs, LibOpenConnect.AuthForm form, boolean authgroupSet,
-			String lastFormDigest, TwoStepLogin twoStep, ServerSession server) {
+	public AuthFormHandler(@NonNull SharedPreferences prefs, @NonNull LibOpenConnect.AuthForm form, boolean authgroupSet,
+			@Nullable String lastFormDigest, @NonNull TwoStepLogin twoStep, @NonNull ServerSession server) {
 		super(prefs);
 
 		mForm = form;
@@ -107,15 +110,17 @@ public class AuthFormHandler extends UserDialog implements LoginResponder {
 	}
 
 	@Override
-	protected String getStringPref(String key) {
+	@Nullable
+	protected String getStringPref(@NonNull String key) {
 		return super.getStringPref(mServer.key(key));
 	}
 
 	@Override
-	protected void setStringPref(String key, String value) {
+	protected void setStringPref(@NonNull String key, @Nullable String value) {
 		super.setStringPref(mServer.key(key), value);
 	}
 
+	@NonNull
 	public String getFormDigest() {
 		return formPfx;
 	}
@@ -217,7 +222,7 @@ public class AuthFormHandler extends UserDialog implements LoginResponder {
 	private void storePassword(LibOpenConnect.FormOpt opt, String password, boolean save) {
 		setStringPref(formPfx + getOptDigest(opt), save ? password : "");
 		setStringPref(formPfx + "savePass", save ? "true" : "false");
-		if (TwoStepLogin.asksOnlyForPassword(mForm)) {
+		if (TwoStepLogin.Companion.asksOnlyForPassword(mForm)) {
 			setStringPref(PASSWORD_KEY_PREF, formPfx + getOptDigest(opt));
 			setStringPref(PASSWORD_KEY_PREF + "_save", formPfx);
 		}
@@ -227,7 +232,7 @@ public class AuthFormHandler extends UserDialog implements LoginResponder {
 	private boolean useHeldPassword() {
 		String password = mTwoStep.getHeldPassword();
 		mTwoStep.forget();
-		if (password == null || !TwoStepLogin.asksOnlyForPassword(mForm)) {
+		if (password == null || !TwoStepLogin.Companion.asksOnlyForPassword(mForm)) {
 			return false;
 		}
 		for (LibOpenConnect.FormOpt opt : mForm.opts) {
@@ -269,6 +274,7 @@ public class AuthFormHandler extends UserDialog implements LoginResponder {
 		return false;
 	}
 
+	@Nullable
 	public Object earlyReturn() {
 		if (setAuthgroup()) {
 			return LibOpenConnect.OC_FORM_RESULT_NEWGROUP;
@@ -344,7 +350,7 @@ public class AuthFormHandler extends UserDialog implements LoginResponder {
 				break;
 			}
 		}
-		if (TwoStepLogin.asksOnlyForUsername(mForm)) {
+		if (TwoStepLogin.Companion.asksOnlyForUsername(mForm)) {
 			if (mHeld == null) {
 				mHeld = "";
 				if (!noSave) {
@@ -436,7 +442,7 @@ public class AuthFormHandler extends UserDialog implements LoginResponder {
 	}
 
 	@Override
-	public void onStart(Context context) {
+	public void onStart(@NonNull Context context) {
 		super.onStart(context);
 
 		boolean hasUserOptions = prepare();
@@ -457,7 +463,7 @@ public class AuthFormHandler extends UserDialog implements LoginResponder {
 	}
 
 	@Override
-	public void onStop(Context context) {
+	public void onStop(@NonNull Context context) {
 		super.onStop(context);
 		/*
 		 * The form stays on screen. A password manager opens its own window over the
@@ -466,7 +472,7 @@ public class AuthFormHandler extends UserDialog implements LoginResponder {
 	}
 
 	@Override
-	public void edit(String id, String value) {
+	public void edit(@NonNull String id, @NonNull String value) {
 		if (HELD_FIELD.equals(id)) {
 			mHeld = value;
 		} else {
@@ -477,7 +483,7 @@ public class AuthFormHandler extends UserDialog implements LoginResponder {
 	}
 
 	@Override
-	public void choose(String id, int index) {
+	public void choose(@NonNull String id, int index) {
 		LibOpenConnect.FormOpt opt = mForm.opts.get(Integer.parseInt(id));
 		String name = choiceName(opt, index);
 		if (name.equals(opt.userData)) {

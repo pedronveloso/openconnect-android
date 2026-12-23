@@ -18,7 +18,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.openconnect_vpn.android.R
 import net.openconnect_vpn.android.core.OpenConnectManagementThread
-import net.openconnect_vpn.android.core.OpenVpnService
 import net.openconnect_vpn.android.core.ProfileManager
 import net.openconnect_vpn.android.core.VPNConnector
 import net.openconnect_vpn.android.data.DirectDomains
@@ -51,12 +50,10 @@ class SitesViewModel(application: Application, private val uuid: String) : Andro
         mutableState.update { it.fromPrefs() }
     }
 
-    private val connector = object : VPNConnector(application, false) {
-        override fun onUpdate(service: OpenVpnService) {
-            val connected = service.connectionState == OpenConnectManagementThread.STATE_CONNECTED &&
-                service.profile?.uuidString == uuid
-            mutableState.update { if (it.connected == connected) it else it.copy(connected = connected) }
-        }
+    private val connector = VPNConnector(application, false) { service ->
+        val connected = service.connectionState == OpenConnectManagementThread.STATE_CONNECTED &&
+            service.profile?.uuidString == uuid
+        mutableState.update { if (it.connected == connected) it else it.copy(connected = connected) }
     }
 
     init {

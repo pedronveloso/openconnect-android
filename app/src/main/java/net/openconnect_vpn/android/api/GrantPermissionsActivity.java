@@ -26,6 +26,9 @@
 
 package net.openconnect_vpn.android.api;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
 import net.openconnect_vpn.android.R;
 import net.openconnect_vpn.android.core.OpenVpnService;
 import android.Manifest;
@@ -47,7 +50,7 @@ public class GrantPermissionsActivity extends Activity {
 	private String mStartActivity;
 
 	@Override
-	protected void onCreate(Bundle savedInstanceState) {
+	protected void onCreate(@Nullable Bundle savedInstanceState) {
 		super.onCreate(savedInstanceState);
 
 		Intent myIntent = getIntent();
@@ -83,8 +86,8 @@ public class GrantPermissionsActivity extends Activity {
 
 	/* Neither permission is required to connect, so carry on whatever the answer. */
 	@Override
-	public void onRequestPermissionsResult(int requestCode, String[] permissions,
-			int[] grantResults) {
+	public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
+			@NonNull int[] grantResults) {
 		prepareVpn();
 	}
 

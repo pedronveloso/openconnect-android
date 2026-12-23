@@ -26,6 +26,9 @@
 
 package net.openconnect_vpn.android;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
 import java.util.Locale;
 import java.util.UUID;
 
@@ -34,7 +37,9 @@ import android.content.SharedPreferences;
 public class VpnProfile implements Comparable<VpnProfile> {
     public static final String INLINE_TAG = "[[INLINE]]";
 
+    @NonNull
     public SharedPreferences mPrefs;
+    @Nullable
     public String mName;
 
     private UUID mUuid;
@@ -49,7 +54,7 @@ public class VpnProfile implements Comparable<VpnProfile> {
     	mName = mPrefs.getString("profile_name", null);
     }
 
-    public VpnProfile(SharedPreferences prefs, String uuid, String name) {
+    public VpnProfile(@NonNull SharedPreferences prefs, @NonNull String uuid, @NonNull String name) {
     	prefs.edit()
     		.putString("profile_uuid", uuid)
     		.putString("profile_name", name)
@@ -57,13 +62,8 @@ public class VpnProfile implements Comparable<VpnProfile> {
     	loadPrefs(prefs);
     }
 
-    public VpnProfile(SharedPreferences prefs) {
+    public VpnProfile(@NonNull SharedPreferences prefs) {
     	loadPrefs(prefs);
-    }
-
-    public VpnProfile(String name, String uuid) {
-        mUuid = UUID.fromString(uuid);
-        mName = name;
     }
 
     public boolean isValid() {
@@ -73,11 +73,13 @@ public class VpnProfile implements Comparable<VpnProfile> {
     	return true;
     }
 
+    @Nullable
     public UUID getUUID() {
         return mUuid;
 
     }
 
+    @Nullable
     public String getName() {
         return mName;
     }
@@ -88,6 +90,7 @@ public class VpnProfile implements Comparable<VpnProfile> {
         return mName;
     }
 
+    @NonNull
     public String getUUIDString() {
         return mUuid.toString();
     }

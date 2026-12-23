@@ -24,6 +24,8 @@
 
 package net.openconnect_vpn.android.core;
 
+import androidx.annotation.NonNull;
+
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -40,6 +42,8 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
+import java.util.function.ToIntBiFunction;
+import java.util.function.ToIntFunction;
 import java.util.regex.Pattern;
 
 import android.content.Context;
@@ -103,7 +107,7 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 	private int mDirectExcluded;
 	private Object mMainloopLock = new Object();
 
-	public OpenConnectManagementThread(Context context, VpnProfile profile, OpenVpnService openVpnService, ServerSession server) {
+	public OpenConnectManagementThread(@NonNull Context context, @NonNull VpnProfile profile, @NonNull OpenVpnService openVpnService, @NonNull ServerSession server) {
 		mContext = context;
 		mProfile = profile;
 		mOpenVPNService = openVpnService;
@@ -181,115 +185,141 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 		}
     }
 
-	private class AndroidOC extends LibOpenConnect {
-		AndroidOC() {
+	private String getPeerCertSHA1(LibOpenConnect connection) {
+		MessageDigest md;
+		try {
+			md = MessageDigest.getInstance("SHA-1");
+		} catch (Exception e) {
+			// if this ever actually happens, the NPE will generate a crash report
+			log("getPeerCertSHA1: could not initialize MessageDigest");
+			return null;
+		}
+
+		md.reset();
+		md.update(connection.getPeerCertDER());
+
+		Formatter f = new Formatter();
+		for (byte b : md.digest()) {
+			f.format("%02X", b);
+		}
+
+		String ret = f.toString();
+		f.close();
+		return ret;
+	}
+
+	private int validatePeerCert(LibOpenConnect connection, String reason) {
+		log("CALLBACK: onValidatePeerCert");
+
+		// This can be called repeatedly on the same (re)connection attempt
+		String hash = getPeerCertSHA1(connection).toLowerCase(Locale.US);
+		if (isCertAccepted(hash)) {
+			return 0;
+		}
+		if (mRejectedCerts.containsKey(hash)) {
+			return -1;
+		}
+		if (mAuthDone) {
+			log("AUTH: certificate mismatch on existing connection");
+			return -1;
+		}
+
+		Integer response = (Integer)mOpenVPNService.promptUser(
+				new CertWarningDialog(mPrefs, connection.getHostname(), hash, reason));
+
+		if (response != CertWarningDialog.RESULT_NO) {
+			acceptCert(hash, response == CertWarningDialog.RESULT_ALWAYS);
+			return 0;
+		} else {
+			log("AUTH: user rejected bad certificate");
+
+			// these aren't cached in the profile, but the library can call
+			// onValidatePeerCert() multiple times if it's retrying with and without
+			// XML POST enabled
+			mRejectedCerts.put(hash, true);
+			return -1;
+		}
+	}
+
+	private int processAuthForm(LibOpenConnect.AuthForm authForm) {
+		log("CALLBACK: onProcessAuthForm");
+		if (authForm.error != null) {
+			log("AUTH: error '" + authForm.error + "'");
+		}
+		if (authForm.message != null) {
+			log("AUTH: message '" + authForm.message + "'");
+		}
+
+		setState(STATE_USER_PROMPT);
+		AuthFormHandler h = new AuthFormHandler(mPrefs, authForm, mAuthgroupSet,
+				mLastFormDigest, mTwoStep, mServer);
+
+		Integer response = (Integer)mOpenVPNService.promptUser(h);
+		if (response == LibOpenConnect.OC_FORM_RESULT_OK) {
+			setState(STATE_AUTHENTICATING);
+			mLastFormDigest = h.getFormDigest();
+		} else if (response == LibOpenConnect.OC_FORM_RESULT_NEWGROUP) {
+			log("AUTH: requesting authgroup change " +
+					(mAuthgroupSet ? "(interactive)" : "(non-interactive)"));
+			mAuthgroupSet = true;
+		} else {
+			log("AUTH: form result is " + response);
+		}
+		return response;
+	}
+
+	private static final class AndroidOC extends LibOpenConnect {
+		private final OpenVpnService service;
+		private final ToIntBiFunction<LibOpenConnect, String> validatePeerCert;
+		private final ToIntFunction<AuthForm> processAuthForm;
+
+		AndroidOC(OpenVpnService service, ToIntBiFunction<LibOpenConnect, String> validatePeerCert,
+				ToIntFunction<AuthForm> processAuthForm) {
 			super();
+			this.service = service;
+			this.validatePeerCert = validatePeerCert;
+			this.processAuthForm = processAuthForm;
 		}
 
-		AndroidOC(String userAgent) {
+		AndroidOC(String userAgent, OpenVpnService service, ToIntBiFunction<LibOpenConnect, String> validatePeerCert,
+				ToIntFunction<AuthForm> processAuthForm) {
 			super(userAgent);
+			this.service = service;
+			this.validatePeerCert = validatePeerCert;
+			this.processAuthForm = processAuthForm;
 		}
 
-		private String getPeerCertSHA1() {
-			MessageDigest md;
-			try {
-				md = MessageDigest.getInstance("SHA-1");
-			} catch (Exception e) {
-				// if this ever actually happens, the NPE will generate a crash report
-				log("getPeerCertSHA1: could not initialize MessageDigest");
-				return null;
-			}
-
-			md.reset();
-			md.update(getPeerCertDER());
-
-			Formatter f = new Formatter();
-			for (byte b : md.digest()) {
-				f.format("%02X", b);
-			}
-
-			String ret = f.toString();
-			f.close();
-			return ret;
-		}
-
+		@Override
 		public int onValidatePeerCert(String reason) {
-			log("CALLBACK: onValidatePeerCert");
-
-			// This can be called repeatedly on the same (re)connection attempt
-			String hash = getPeerCertSHA1().toLowerCase(Locale.US);
-			if (isCertAccepted(hash)) {
-				return 0;
-			}
-			if (mRejectedCerts.containsKey(hash)) {
-				return -1;
-			}
-			if (mAuthDone) {
-				log("AUTH: certificate mismatch on existing connection");
-				return -1;
-			}
-
-			Integer response = (Integer)mOpenVPNService.promptUser(
-					new CertWarningDialog(mPrefs, getHostname(), hash, reason));
-
-			if (response != CertWarningDialog.RESULT_NO) {
-				acceptCert(hash, response == CertWarningDialog.RESULT_ALWAYS);
-				return 0;
-			} else {
-				log("AUTH: user rejected bad certificate");
-
-				// these aren't cached in the profile, but the library can call
-				// onValidatePeerCert() multiple times if it's retrying with and without
-				// XML POST enabled
-				mRejectedCerts.put(hash, true);
-				return -1;
-			}
+			return validatePeerCert.applyAsInt(this, reason);
 		}
 
+		@Override
 		public int onWriteNewConfig(byte[] buf) {
-			log("CALLBACK: onWriteNewConfig");
+			service.log(VPNLog.LEVEL_INFO, "CALLBACK: onWriteNewConfig");
 			return 0;
 		}
 
-		public int onProcessAuthForm(LibOpenConnect.AuthForm authForm) {
-			log("CALLBACK: onProcessAuthForm");
-			if (authForm.error != null) {
-				log("AUTH: error '" + authForm.error + "'");
-			}
-			if (authForm.message != null) {
-				log("AUTH: message '" + authForm.message + "'");
-			}
-
-			setState(STATE_USER_PROMPT);
-			AuthFormHandler h = new AuthFormHandler(mPrefs, authForm, mAuthgroupSet,
-					mLastFormDigest, mTwoStep, mServer);
-
-			Integer response = (Integer)mOpenVPNService.promptUser(h);
-			if (response == OC_FORM_RESULT_OK) {
-				setState(STATE_AUTHENTICATING);
-				mLastFormDigest = h.getFormDigest();
-			} else if (response == OC_FORM_RESULT_NEWGROUP) {
-				log("AUTH: requesting authgroup change " +
-						(mAuthgroupSet ? "(interactive)" : "(non-interactive)"));
-				mAuthgroupSet = true;
-			} else {
-				log("AUTH: form result is " + response);
-			}
-			return response;
+		@Override
+		public int onProcessAuthForm(AuthForm authForm) {
+			return processAuthForm.applyAsInt(authForm);
 		}
 
+		@Override
 		public void onProgress(int level, String msg) {
-			mOpenVPNService.log(level, "LIB: " + msg.trim());
+			service.log(level, "LIB: " + msg.trim());
 		}
 
+		@Override
 		public void onProtectSocket(int fd) {
-			if (mOpenVPNService.protect(fd) != true) {
-				log("Error protecting fd " + fd);
+			if (service.protect(fd) != true) {
+				service.log(VPNLog.LEVEL_INFO, "Error protecting fd " + fd);
 			}
 		}
 
-		public void onStatsUpdate(LibOpenConnect.VPNStats stats) {
-			mOpenVPNService.setStats(stats);
+		@Override
+		public void onStatsUpdate(VPNStats stats) {
+			service.setStats(stats);
 		}
 	}
 
@@ -837,9 +867,9 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 		setState(STATE_CONNECTING);
 		synchronized (mMainloopLock) {
 			if (userAgent != null)
-				mOC = new AndroidOC(userAgent);
+				mOC = new AndroidOC(userAgent, mOpenVPNService, this::validatePeerCert, this::processAuthForm);
 			else
-				mOC = new AndroidOC();
+				mOC = new AndroidOC(mOpenVPNService, this::validatePeerCert, this::processAuthForm);
 		}
 
 		if (setPreferences() == false) {
