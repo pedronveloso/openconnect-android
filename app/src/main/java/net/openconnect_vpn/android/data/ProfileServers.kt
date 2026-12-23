@@ -86,7 +86,7 @@ object ProfileServers {
     private fun ServerLocation.json() = JSONObject().put("region", region).put("city", city)
 }
 
-private fun isSignInKey(key: String): Boolean =
+internal fun isSignInKey(key: String): Boolean =
     key.startsWith("FORMDATA-") || key.startsWith("ACCEPTED-CERT-") ||
         key == "authgroup" || key == "password_field" || key == "password_field_save"
 

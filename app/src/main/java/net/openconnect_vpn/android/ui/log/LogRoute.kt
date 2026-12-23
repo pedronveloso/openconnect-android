@@ -31,6 +31,7 @@ fun LogRoute(
     val scope = rememberCoroutineScope()
 
     val actions = remember(viewModel, context, clipboard, scope, onClose) {
+        val shareLog = context::share
         object : LogActions {
             override fun back() = onClose()
             override fun setFilter(filter: LogFilter) = viewModel.setFilter(filter)
@@ -40,7 +41,7 @@ fun LogRoute(
                 scope.launch { clipboard.setClipEntry(ClipData.newPlainText("log", text).toClipEntry()) }
             }
 
-            override fun share(text: String) = context.share(text)
+            override fun share(text: String) = shareLog(text)
         }
     }
     LogScreen(state, actions, modifier)

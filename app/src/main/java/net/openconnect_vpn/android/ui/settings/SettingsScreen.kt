@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import net.openconnect_vpn.android.R
@@ -105,8 +104,8 @@ fun SettingsScreen(state: SettingsUiState, actions: SettingsActions, modifier: M
             SectionCard(title = stringResource(R.string.log)) {
                 ChoiceRow(
                     title = stringResource(R.string.timestamp_format),
-                    labels = stringArrayResource(R.array.log_timestamp_entries).toList(),
-                    values = stringArrayResource(R.array.log_timestamp_values).toList(),
+                    labelsRes = R.array.log_timestamp_entries,
+                    valuesRes = R.array.log_timestamp_values,
                     selected = state.logTime,
                     onSelect = actions::setLogTime,
                 )

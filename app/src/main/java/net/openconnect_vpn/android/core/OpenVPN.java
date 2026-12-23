@@ -25,18 +25,20 @@
 
 package net.openconnect_vpn.android.core;
 
+import androidx.annotation.NonNull;
+
 public class OpenVPN {
 
-	public static void logError(String msg) {
+	public static void logError(@NonNull String msg) {
 	}
 
-	public static void logError(int ressourceId, Object... args) {
+	public static void logError(int ressourceId, @NonNull Object... args) {
 	}
 
-	public static void logInfo(String message) {
+	public static void logInfo(@NonNull String message) {
 	}
 
-	public static void logInfo(int ressourceId, Object... args) {
+	public static void logInfo(int ressourceId, @NonNull Object... args) {
 	}
 
     public enum ConnectionStatus {

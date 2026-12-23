@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.openconnect_vpn.android.R
-import net.openconnect_vpn.android.core.OpenVpnService
 import net.openconnect_vpn.android.core.ProfileManager
 import net.openconnect_vpn.android.core.VPNConnector
 import net.openconnect_vpn.android.data.AppListFile
@@ -41,9 +40,7 @@ class AppsViewModel(
     val message: StateFlow<String?> = mutableMessage.asStateFlow()
 
     private val connector: VPNConnector? = if (live) {
-        object : VPNConnector(application, false) {
-            override fun onUpdate(service: OpenVpnService) = Unit
-        }
+        VPNConnector(application, false) {}
     } else {
         null
     }

@@ -24,6 +24,11 @@
 
 package net.openconnect_vpn.android.core;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import java.util.function.Consumer;
+
 import org.infradead.libopenconnect.LibOpenConnect.VPNStats;
 
 import android.annotation.SuppressLint;
@@ -40,31 +45,52 @@ import android.util.Log;
 import net.openconnect_vpn.android.R;
 import net.openconnect_vpn.android.core.OpenVpnService.LocalBinder;
 
-public abstract class VPNConnector {
+public final class VPNConnector {
 
 	public static final String TAG = "OpenConnect";
 
+	@Nullable
 	public OpenVpnService service;
+	@NonNull
 	public VPNStats oldStats = new VPNStats();
+	@NonNull
 	public VPNStats newStats = new VPNStats();
+	@NonNull
 	public VPNStats deltaStats = new VPNStats();
 	public boolean statsValid = false;
 
 	private Context mContext;
-	private boolean mIsActivity;
+	private final boolean mIsActivity;
 	private BroadcastReceiver mReceiver;
-	private String mOwnerName;
+	private final ServiceConnection mConnection;
 
 	private Handler mStatsHandler;
 	private Runnable mStatsRunnable;
 	private int mStatsCount = 0;
 
-	public abstract void onUpdate(OpenVpnService service);
-
 	@SuppressLint("UnspecifiedRegisterReceiverFlag")
-    public VPNConnector(Context ctx, boolean isActivity) {
+	public VPNConnector(@NonNull Context ctx, boolean isActivity, @NonNull Consumer<OpenVpnService> onUpdate) {
 		mContext = ctx;
 		mIsActivity = isActivity;
+		String ownerName = ctx.getClass().getSimpleName();
+		mConnection = new ServiceConnection() {
+
+			@Override
+			public void onServiceConnected(ComponentName className, IBinder serviceBinder) {
+				// We've bound to LocalService, cast the IBinder and get
+				// LocalService instance
+				LocalBinder binder = (LocalBinder) serviceBinder;
+				service = binder.getService();
+				service.updateActivityRefcount(isActivity ? 1 : 0);
+				onUpdate.accept(service);
+			}
+
+			@Override
+			public void onServiceDisconnected(ComponentName arg0) {
+				service = null;
+				Log.w(TAG, ownerName + " was forcibly unbound from OpenVpnService");
+			}
+		};
 
 		Intent intent = new Intent(mContext, OpenVpnService.class);
 		intent.setAction(OpenVpnService.START_SERVICE);
@@ -74,7 +100,7 @@ public abstract class VPNConnector {
 			@Override
 			public void onReceive(Context context, Intent intent) {
 				if (service != null) {
-					onUpdate(service);
+					onUpdate.accept(service);
 				}
 			}
 		};
@@ -84,32 +110,30 @@ public abstract class VPNConnector {
 		else
 			mContext.registerReceiver(mReceiver, new IntentFilter(
 					OpenVpnService.ACTION_VPN_STATUS));
-		mOwnerName = mContext.getClass().getSimpleName();
 
-    	mStatsHandler = new Handler();
-    	mStatsRunnable = new Runnable() {
-			@Override
-			public void run() {
-				if (service != null) {
-					oldStats = newStats;
-					newStats = service.getStats();
+		mStatsHandler = new Handler();
+		mStatsRunnable = this::refreshStats;
+		mStatsRunnable.run();
+	}
 
-					deltaStats.rxBytes = newStats.rxBytes - oldStats.rxBytes;
-					deltaStats.rxPkts = newStats.rxPkts - oldStats.rxPkts;
-					deltaStats.txBytes = newStats.txBytes - oldStats.txBytes;
-					deltaStats.txPkts = newStats.txPkts - oldStats.txPkts;
+	private void refreshStats() {
+		if (service != null) {
+			oldStats = newStats;
+			newStats = service.getStats();
 
-					service.requestStats();
+			deltaStats.rxBytes = newStats.rxBytes - oldStats.rxBytes;
+			deltaStats.rxPkts = newStats.rxPkts - oldStats.rxPkts;
+			deltaStats.txBytes = newStats.txBytes - oldStats.txBytes;
+			deltaStats.txPkts = newStats.txPkts - oldStats.txPkts;
 
-					// wait until we've received at least two samples, so the delta is correct
-					if (++mStatsCount >= 2) {
-						statsValid = true;
-					}
-				}
-				mStatsHandler.postDelayed(mStatsRunnable, 1000);
+			service.requestStats();
+
+			// wait until we've received at least two samples, so the delta is correct
+			if (++mStatsCount >= 2) {
+				statsValid = true;
 			}
-    	};
-    	mStatsRunnable.run();
+		}
+		mStatsHandler.postDelayed(mStatsRunnable, 1000);
 	}
 
 	// an Activity should call stopActiveDialog() from onPause()
@@ -141,6 +165,7 @@ public abstract class VPNConnector {
 		mContext.unbindService(mConnection);
 	}
 
+	@NonNull
 	public String getByteCountSummary() {
 		if (!statsValid) {
 			return "";
@@ -151,23 +176,4 @@ public abstract class VPNConnector {
 				OpenVpnService.humanReadableByteCount(newStats.txBytes, false),
 				OpenVpnService.humanReadableByteCount(deltaStats.txBytes, true));
 	}
-
-	private ServiceConnection mConnection = new ServiceConnection() {
-
-		@Override
-		public void onServiceConnected(ComponentName className, IBinder serviceBinder) {
-			// We've bound to LocalService, cast the IBinder and get
-			// LocalService instance
-			LocalBinder binder = (LocalBinder) serviceBinder;
-			service = binder.getService();
-			service.updateActivityRefcount(mIsActivity ? 1 : 0);
-			onUpdate(service);
-		}
-
-		@Override
-		public void onServiceDisconnected(ComponentName arg0) {
-			service = null;
-			Log.w(TAG, mOwnerName + " was forcibly unbound from OpenVpnService");
-		}
-	};
 }

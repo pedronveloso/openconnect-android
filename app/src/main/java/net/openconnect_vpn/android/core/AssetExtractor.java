@@ -24,6 +24,9 @@
 
 package net.openconnect_vpn.android.core;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
@@ -99,7 +102,7 @@ public class AssetExtractor {
         }
     }
 
-	public static boolean extractAll(Context ctx, int flags, String path) {
+	public static boolean extractAll(@NonNull Context ctx, int flags, @Nullable String path) {
 		String patterns[] = { "assets/raw/noarch", "assets/raw/" + getArch() };
 
 		if (path == null) {
@@ -146,7 +149,7 @@ public class AssetExtractor {
 		return true;
 	}
 
-	public static boolean extractAll(Context ctx) {
+	public static boolean extractAll(@NonNull Context ctx) {
 		return extractAll(ctx, 0, null);
 	}
 
@@ -166,7 +169,8 @@ public class AssetExtractor {
 		return sw.toString();
 	}
 
-	public static String readString(Context ctx, String name) {
+	@Nullable
+	public static String readString(@NonNull Context ctx, @NonNull String name) {
 		try {
 			InputStream in = ctx.getAssets().open(name);
 	    	Reader reader = new BufferedReader(new InputStreamReader(in, "UTF-8"));
@@ -177,7 +181,8 @@ public class AssetExtractor {
 		return null;
 	}
 
-	public static String readStringFromFile(String filename) {
+	@Nullable
+	public static String readStringFromFile(@NonNull String filename) {
 		try {
 			BufferedReader reader = new BufferedReader(new FileReader(filename));
 			return readAndClose(reader);
@@ -187,7 +192,8 @@ public class AssetExtractor {
 		return null;
 	}
 
-	public static String readStringFromStream(InputStream stream) {
+	@Nullable
+	public static String readStringFromStream(@NonNull InputStream stream) {
 		try {
 			BufferedReader reader = new BufferedReader(new InputStreamReader(stream));
 			return readAndClose(reader);

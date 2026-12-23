@@ -30,6 +30,7 @@ fun HomeRoute(
 ) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val connectProfile = context::connect
 
     // A profile to connect to once the connection being replaced has closed.
     var switchingTo by rememberSaveable { mutableStateOf<String?>(null) }
@@ -37,7 +38,7 @@ fun HomeRoute(
         val next = switchingTo
         if (next != null && !state.busy) {
             switchingTo = null
-            context.connect(next)
+            connectProfile(next)
         }
     }
 
@@ -45,7 +46,7 @@ fun HomeRoute(
     val profiles = viewModel.profiles
     val latest = viewModel.state
     val actions = remember(
-        vpn, profiles, latest, context, onOpenApps, onOpenDirect, onOpenLog, onEditProfile, onOpenSettings, onOpenAbout, onOpenLink,
+        vpn, profiles, latest, connectProfile, onOpenApps, onOpenDirect, onOpenLog, onEditProfile, onOpenSettings, onOpenAbout, onOpenLink,
     ) {
         object : HomeActions {
             override fun connect(uuid: String) {
@@ -53,7 +54,7 @@ fun HomeRoute(
                     switchingTo = uuid
                     vpn.disconnect()
                 } else {
-                    context.connect(uuid)
+                    connectProfile(uuid)
                 }
             }
 

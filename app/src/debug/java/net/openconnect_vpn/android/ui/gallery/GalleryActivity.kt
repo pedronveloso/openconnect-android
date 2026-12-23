@@ -45,7 +45,7 @@ class GalleryActivity : ComponentActivity() {
 }
 
 @Composable
-private fun Gallery(page: Int, modifier: Modifier = Modifier) {
+internal fun Gallery(page: Int, modifier: Modifier = Modifier) {
     Scaffold(modifier.fillMaxSize()) { insets ->
         LazyColumn(
             contentPadding = PaddingValues(16.dp),

@@ -26,7 +26,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -374,14 +373,14 @@ private fun Choice(
     actions: ProfileActions,
     key: String,
     title: Int,
-    labels: Int,
-    values: Int,
+    labelsRes: Int,
+    valuesRes: Int,
     modifier: Modifier = Modifier,
 ) {
     ChoiceRow(
         title = stringResource(title),
-        labels = stringArrayResource(labels).toList(),
-        values = stringArrayResource(values).toList(),
+        labelsRes = labelsRes,
+        valuesRes = valuesRes,
         selected = state.text(key),
         onSelect = { actions.setText(key, it) },
         modifier = modifier,

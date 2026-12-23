@@ -24,6 +24,8 @@
 
 package net.openconnect_vpn.android.core;
 
+import androidx.annotation.NonNull;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 
@@ -33,17 +35,19 @@ import android.content.SharedPreferences;
  */
 public class ErrorDialog extends UserDialog {
 
+	@NonNull
 	public String mTitle;
+	@NonNull
 	public String mMessage;
 
-	public ErrorDialog(SharedPreferences prefs, String title, String message) {
+	public ErrorDialog(@NonNull SharedPreferences prefs, @NonNull String title, @NonNull String message) {
 		super(prefs);
 		mTitle = title;
 		mMessage = message;
 	}
 
 	@Override
-	public void onStart(Context context) {
+	public void onStart(@NonNull Context context) {
 		super.onStart(context);
 		finish(true);
 	}

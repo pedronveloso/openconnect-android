@@ -24,6 +24,9 @@
 
 package net.openconnect_vpn.android.core;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
@@ -64,7 +67,7 @@ public class VPNLog {
 		}
 	}
 
-	public void add(int level, String msg) {
+	public void add(int level, @NonNull String msg) {
 		VPNLogItem li = new VPNLogItem(level, msg);
 		circ.add(li);
 		while (circ.size() > MAX_ENTRIES) {
@@ -78,6 +81,7 @@ public class VPNLog {
 		changed();
 	}
 
+	@NonNull
 	public String dump() {
 		StringBuilder ret = new StringBuilder();
 		for (Object s : circ.toArray()) {
@@ -88,6 +92,7 @@ public class VPNLog {
 
 	// this is all kind of hacky but we can't expect ACRA to establish a service
 	// connection to dump the application log (especially post-crash)
+	@NonNull
 	public static String dumpLast() {
 		if (mInstance == null) {
 			return "";
@@ -96,7 +101,7 @@ public class VPNLog {
 		}
 	}
 
-	public int saveToFile(String path) {
+	public int saveToFile(@NonNull String path) {
 		int ret = -1;
 
 		try {
@@ -116,7 +121,7 @@ public class VPNLog {
 		return ret;
 	}
 
-	public int restoreFromFile(String path) {
+	public int restoreFromFile(@NonNull String path) {
 		int ret = -1;
 
 		try {
@@ -142,10 +147,11 @@ public class VPNLog {
 	}
 
 	/* entries are added on the main thread, which is where the listener is called */
-	public void setListener(Runnable listener) {
+	public void setListener(@Nullable Runnable listener) {
 		mListener = listener;
 	}
 
+	@NonNull
 	public List<VPNLogItem> entries() {
 		return new ArrayList<VPNLogItem>(circ);
 	}

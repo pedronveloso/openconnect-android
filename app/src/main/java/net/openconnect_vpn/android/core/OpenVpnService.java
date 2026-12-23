@@ -26,6 +26,9 @@
 
 package net.openconnect_vpn.android.core;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
 import net.openconnect_vpn.android.data.ProfileServers;
 import net.openconnect_vpn.android.data.Rates;
 import net.openconnect_vpn.android.data.ServerSession;
@@ -76,15 +79,22 @@ public class OpenVpnService extends VpnService {
 	public static final String EXTRA_UUID = "net.openconnect_vpn.android.UUID";
 
 	// These are valid in the CONNECTED state
+	@Nullable
 	public VpnProfile profile;
+	@Nullable
 	public LibOpenConnect.IPInfo ipInfo;
+	@Nullable
 	public String serverName;
+	@Nullable
 	public volatile ServerSession sessionServer;
+	@Nullable
 	public Date startTime;
 	/* why the last connection attempt failed, or null; static because the service is
 	 * recreated between screens when nothing is connected */
+	@Nullable
 	public static String lastError;
 	/* the profile that lastError belongs to */
+	@Nullable
 	public static String lastErrorUuid;
 
 	private DeviceStateReceiver mDeviceStateReceiver;
@@ -119,21 +129,15 @@ public class OpenVpnService extends VpnService {
 	private boolean mStatusRefreshing;
 	private boolean mDestroyed;
 
-	private final Runnable mStatusRefresh = new Runnable() {
-		@Override
-		public void run() {
-			requestStats();
-			postStatusNotification();
-			mHandler.postDelayed(this, STATUS_REFRESH_MS);
-		}
-	};
+	private final Runnable mStatusRefresh = this::refreshStatus;
 
-	private final BroadcastReceiver mScreenReceiver = new BroadcastReceiver() {
-		@Override
-		public void onReceive(Context context, Intent intent) {
-			updateStatusNotification();
-		}
-	};
+	private void refreshStatus() {
+		requestStats();
+		postStatusNotification();
+		mHandler.postDelayed(mStatusRefresh, STATUS_REFRESH_MS);
+	}
+
+	private BroadcastReceiver mScreenReceiver;
 
 	/* a field, because SharedPreferences only holds a weak reference to it */
 	private final SharedPreferences.OnSharedPreferenceChangeListener mStatusPrefListener =
@@ -151,6 +155,7 @@ public class OpenVpnService extends VpnService {
 	private Handler mHandler = new Handler();
 
 	public class LocalBinder extends Binder {
+		@NonNull
 		public OpenVpnService getService() {
 			// Return this instance of LocalService so clients can call public methods
 			return OpenVpnService.this;
@@ -158,6 +163,7 @@ public class OpenVpnService extends VpnService {
 	}
 
 	@Override
+	@Nullable
 	public IBinder onBind(Intent intent) {
 		String action = intent.getAction();
 		if( action !=null && action.equals(START_SERVICE))
@@ -193,6 +199,13 @@ public class OpenVpnService extends VpnService {
 		/* left behind if the process was killed while connected */
 		manager.cancel(STATUS_NOTIFICATION_ID);
 
+		Runnable onScreenChange = this::updateStatusNotification;
+		mScreenReceiver = new BroadcastReceiver() {
+			@Override
+			public void onReceive(Context context, Intent intent) {
+				onScreenChange.run();
+			}
+		};
 		IntentFilter screen = new IntentFilter(Intent.ACTION_SCREEN_ON);
 		screen.addAction(Intent.ACTION_SCREEN_OFF);
 		if (android.os.Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
@@ -381,6 +394,7 @@ public class OpenVpnService extends VpnService {
 		return START_NOT_STICKY;
 	}
 
+	@NonNull
 	public Builder getVpnServiceBuilder() {
 		VpnService.Builder b = new VpnService.Builder();
 		b.setSession(profile.mName);
@@ -394,6 +408,7 @@ public class OpenVpnService extends VpnService {
 	}
 
 	// From: https://stackoverflow.com/questions/3758606/how-can-i-convert-byte-size-into-a-human-readable-format-in-java
+	@NonNull
 	public static String humanReadableByteCount(long bytes, boolean mbit) {
 		if(mbit)
 			bytes = bytes *8;
@@ -409,6 +424,7 @@ public class OpenVpnService extends VpnService {
 			return String.format(Locale.getDefault(),"%.1f %sB", bytes / Math.pow(unit, exp), pre);
 	}
 
+	@NonNull
 	public static String formatElapsedTime(long startTime) {
 		StringBuilder sb = new StringBuilder();
 		startTime = (new Date().getTime() - startTime) / 1000;
@@ -428,7 +444,7 @@ public class OpenVpnService extends VpnService {
 	}
 
 	/* called from the activity on broadcast receipt, or startup */
-	public synchronized void startActiveDialog(Context context) {
+	public synchronized void startActiveDialog(@NonNull Context context) {
 		if (mDialog != null && mDialogContext == null) {
 			mDialogContext = context;
 			mDialog.onStart(context);
@@ -436,7 +452,7 @@ public class OpenVpnService extends VpnService {
 	}
 
 	/* called when the activity shuts down (mDialog will be re-rendered when the activity starts again) */
-	public synchronized void stopActiveDialog(Context context) {
+	public synchronized void stopActiveDialog(@NonNull Context context) {
 		if (mDialogContext != context) {
 			return;
 		}
@@ -534,21 +550,18 @@ public class OpenVpnService extends VpnService {
 	}
 
 	private void wakeUpActivity() {
-		mHandler.post(new Runnable() {
-			@Override
-			public void run() {
-				Intent vpnstatus = new Intent(ACTION_VPN_STATUS).setPackage(getPackageName());
-				vpnstatus.putExtra(EXTRA_CONNECTION_STATE, mConnectionState);
-				vpnstatus.putExtra(EXTRA_UUID, mUUID);
-				sendBroadcast(vpnstatus, permission.ACCESS_NETWORK_STATE);
+		mHandler.post(() -> {
+			Intent vpnstatus = new Intent(ACTION_VPN_STATUS).setPackage(getPackageName());
+			vpnstatus.putExtra(EXTRA_CONNECTION_STATE, mConnectionState);
+			vpnstatus.putExtra(EXTRA_UUID, mUUID);
+			sendBroadcast(vpnstatus, permission.ACCESS_NETWORK_STATE);
 
-				updateNotification();
-				updateStatusNotification();
+			updateNotification();
+			updateStatusNotification();
 
-				if (mConnectionState == OpenConnectManagementThread.STATE_CONNECTED &&
-						mKeepAlive == null) {
-					registerKeepAlive();
-				}
+			if (mConnectionState == OpenConnectManagementThread.STATE_CONNECTED &&
+					mKeepAlive == null) {
+				registerKeepAlive();
 			}
 		});
 	}
@@ -559,7 +572,8 @@ public class OpenVpnService extends VpnService {
 	}
 
 	/* called from the VPN thread; blocks until user responds */
-	public Object promptUser(UserDialog dialog) {
+	@NonNull
+	public Object promptUser(@NonNull UserDialog dialog) {
 		Object ret;
 
 		ret = dialog.earlyReturn();
@@ -584,15 +598,11 @@ public class OpenVpnService extends VpnService {
 
 		Log.i(TAG, "VPN thread has terminated");
 		mVPN = null;
-		mHandler.post(new Runnable() {
-
-			@Override
-			public void run() {
-				if (stopSelfResult(startId) == false) {
-					Log.w(TAG, "not stopping service due to startId mismatch");
-				} else {
-					unregisterReceivers();
-				}
+		mHandler.post(() -> {
+			if (stopSelfResult(startId) == false) {
+				Log.w(TAG, "not stopping service due to startId mismatch");
+			} else {
+				unregisterReceivers();
 			}
 		});
 	}
@@ -611,6 +621,7 @@ public class OpenVpnService extends VpnService {
 		return mConnectionState;
 	}
 
+	@NonNull
 	public String getConnectionStateName() {
 		return mConnectionStateNames[getConnectionState()];
 	}
@@ -621,49 +632,47 @@ public class OpenVpnService extends VpnService {
 		}
 	}
 
-	public synchronized void setStats(VPNStats stats) {
+	public synchronized void setStats(@Nullable VPNStats stats) {
 		if (stats != null) {
 			mStats = stats;
 		}
 		wakeUpActivity();
 	}
 
+	@NonNull
 	public synchronized VPNStats getStats() {
 		return mStats;
 	}
 
-	public synchronized void setIPInfo(LibOpenConnect.IPInfo ipInfo, String serverName, int idleTimeout) {
+	public synchronized void setIPInfo(@NonNull LibOpenConnect.IPInfo ipInfo, @Nullable String serverName, int idleTimeout) {
 		this.ipInfo = ipInfo;
 		this.serverName = serverName;
 		this.mIdleTimeout = idleTimeout;
 	}
 
-	public void setLogListener(Runnable listener) {
+	public void setLogListener(@Nullable Runnable listener) {
 		mVPNLog.setListener(listener);
 	}
 
+	@NonNull
 	public List<VPNLogItem> getLogEntries() {
 		return mVPNLog.entries();
 	}
 
-	public void log(final int level, final String msg) {
-		mHandler.post(new Runnable() {
-
-			@Override
-			public void run() {
-				mVPNLog.add(level, msg);
-			}
-		});
+	public void log(int level, @NonNull String msg) {
+		mHandler.post(() -> mVPNLog.add(level, msg));
 	}
 
 	public void clearLog() {
 		mVPNLog.clear();
 	}
 
+	@NonNull
 	public String dumpLog() {
 		return mVPNLog.dump();
 	}
 
+	@Nullable
 	public String getReconnectName() {
 		VpnProfile p = ProfileManager.get(mUUID);
 		return p == null ? null : p.getName();
@@ -681,12 +690,13 @@ public class OpenVpnService extends VpnService {
 		}
 	}
 
-	public void startReconnectActivity(Context context) {
+	public void startReconnectActivity(@NonNull Context context) {
 		context.startActivity(getReconnectIntent(context));
 	}
 
 	/* starts a connection with the last used profile */
-	public Intent getReconnectIntent(Context context) {
+	@NonNull
+	public Intent getReconnectIntent(@NonNull Context context) {
 		Intent intent = new Intent(context, GrantPermissionsActivity.class);
 		intent.putExtra(getPackageName() + GrantPermissionsActivity.EXTRA_UUID, mUUID);
 		return intent;
