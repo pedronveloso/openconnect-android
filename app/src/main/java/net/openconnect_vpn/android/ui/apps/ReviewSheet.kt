@@ -72,7 +72,7 @@ fun ReviewContent(
                     app = app,
                     checked = app.packageName in review.ticked,
                     onToggle = { onToggle(app.packageName) },
-                    tag = note?.let {
+                    content = note?.let {
                         { Text(stringResource(it), style = MaterialTheme.typography.labelSmall) }
                     },
                 )

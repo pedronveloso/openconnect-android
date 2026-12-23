@@ -154,7 +154,9 @@ public abstract class UserDialog {
 
 	// See if the dialog can be safely skipped based on SharedPreferences.  Called from the background thread.
 	public Object earlyReturn() {
-		Log.d(TAG, (mResult == null ? "not skipping" : "skipping") + " user dialog");
+		if (Log.isLoggable(TAG, Log.DEBUG)) {
+			Log.d(TAG, (mResult == null ? "not skipping" : "skipping") + " user dialog");
+		}
 		return mResult;
 	}
 }

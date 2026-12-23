@@ -38,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -277,6 +278,7 @@ private fun TestAll(
 }
 
 @Composable
+@ReadOnlyComposable
 private fun summary(results: List<RouteProbe.Result>): String {
     val direct = results.count { it.outcome == RouteProbe.Outcome.Direct }
     val vpn = results.count { it.outcome == RouteProbe.Outcome.Vpn }
@@ -327,7 +329,7 @@ private fun AddField(state: SitesUiState, actions: SitesActions) {
             modifier = Modifier.weight(1f),
         )
         Column {
-            TextButton(onClick = actions::add, enabled = state.canAdd) { Text(stringResource(R.string.direct_add)) }
+            TextButton(onClick = actions::add, enabled = state.canAdd) { Text(stringResource(R.string.add)) }
             TextButton(
                 onClick = actions::testInput,
                 enabled = state.canTest && state.testTarget != null,
@@ -371,7 +373,7 @@ private fun SiteItem(
                 if (row.name != null) Text(row.host)
                 Text(
                     when {
-                        !row.active -> stringResource(R.string.direct_site_off)
+                        !row.active -> stringResource(R.string.direct_summary_off)
                         addresses == null -> stringResource(if (looked) R.string.direct_site_no_address else R.string.direct_site_not_looked_up)
                         else -> pluralStringResource(R.plurals.direct_addresses, addresses.size, addresses.size)
                     },
@@ -507,9 +509,9 @@ private fun Probing(
 private fun Outcome(result: RouteProbe.Result) {
     val (icon, label, color) = when (result.outcome) {
         RouteProbe.Outcome.Direct ->
-            Triple(R.drawable.ic_public, R.string.route_test_direct, MaterialTheme.colorScheme.tertiary)
+            Triple(R.drawable.ic_public, R.string.per_app_route_direct, MaterialTheme.colorScheme.tertiary)
         RouteProbe.Outcome.Vpn ->
-            Triple(R.drawable.ic_shield, R.string.route_test_vpn, MaterialTheme.colorScheme.primary)
+            Triple(R.drawable.ic_shield, R.string.per_app_route_vpn, MaterialTheme.colorScheme.primary)
         RouteProbe.Outcome.Unreachable ->
             Triple(R.drawable.ic_error, R.string.route_test_unreachable, MaterialTheme.colorScheme.error)
     }

@@ -422,7 +422,7 @@ private fun FileRow(
         title = label,
         supportingText = stringResource(if (imported) R.string.file_imported else R.string.not_set),
         onClick = { actions.importFile(key) },
-        trailing = if (imported) {
+        content = if (imported) {
             {
                 IconButton(onClick = { actions.removeFile(key) }) {
                     Icon(painterResource(R.drawable.ic_close), stringResource(R.string.remove_file, label))

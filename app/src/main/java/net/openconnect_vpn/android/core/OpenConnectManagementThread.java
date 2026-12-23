@@ -103,8 +103,8 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 	private int mDirectExcluded;
 	private Object mMainloopLock = new Object();
 
-    public OpenConnectManagementThread(Context context, VpnProfile profile, OpenVpnService openVpnService, ServerSession server) {
-    	mContext = context;
+	public OpenConnectManagementThread(Context context, VpnProfile profile, OpenVpnService openVpnService, ServerSession server) {
+		mContext = context;
 		mProfile = profile;
 		mOpenVPNService = openVpnService;
 		mPrefs = mProfile.mPrefs;

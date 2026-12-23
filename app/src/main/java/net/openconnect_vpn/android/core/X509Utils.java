@@ -46,14 +46,14 @@ public class X509Utils {
 		InputStream inStream;
 
 		if(certfilename.startsWith(VpnProfile.INLINE_TAG)) {
-            // The java certificate reader is ... kind of stupid
-            // It does NOT ignore chars before the --BEGIN ...
-            int subIndex = certfilename.indexOf("-----BEGIN CERTIFICATE-----");
-            subIndex = Math.max(0,subIndex);
+			// The java certificate reader is ... kind of stupid
+			// It does NOT ignore chars before the --BEGIN ...
+			int subIndex = certfilename.indexOf("-----BEGIN CERTIFICATE-----");
+			subIndex = Math.max(0,subIndex);
 			inStream = new ByteArrayInputStream(certfilename.substring(subIndex).getBytes());
 
 
-        } else {
+		} else {
 			inStream = new FileInputStream(certfilename);
         }
 

@@ -37,7 +37,7 @@ import net.openconnect_vpn.android.VpnProfile;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.content.Context;
+import android.app.Application;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.preference.PreferenceManager;
@@ -52,14 +52,14 @@ public class ProfileManager {
 	private static final String PROFILE_PFX = "profile-";
 	private static HashMap<String,VpnProfile> mProfiles;
 
-	private static Context mContext;
+	private static Application mContext;
 	private static SharedPreferences mAppPrefs;
 
 	private static final String ON_BOOT_PROFILE = "onBootProfile";
 
 	private static VpnProfile mLastConnectedVpn=null;
 
-	public static void init(Context context) {
+	public static void init(Application context) {
 		mContext = context;
 		mAppPrefs = PreferenceManager.getDefaultSharedPreferences(context);
 		mProfiles = new HashMap<String, VpnProfile>();

@@ -32,7 +32,7 @@ public class NativeUtils {
 	static native void jniclose(int fdint);
 
 	static {
-        System.loadLibrary("stlport_shared");
+		System.loadLibrary("stlport_shared");
 		System.loadLibrary("opvpnutil");
 	}
 }

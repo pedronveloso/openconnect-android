@@ -23,7 +23,7 @@ fun appsSummary(mode: String, count: Int): AppsSummary = when {
 fun appsSummaryText(mode: String, count: Int): String = when (appsSummary(mode, count)) {
     AppsSummary.Only -> pluralStringResource(R.plurals.apps_summary_only, count, count)
     AppsSummary.Direct -> pluralStringResource(R.plurals.apps_summary_direct, count, count)
-    AppsSummary.All -> stringResource(R.string.apps_summary_all)
+    AppsSummary.All -> stringResource(R.string.apps_mode_all)
 }
 
 @StringRes

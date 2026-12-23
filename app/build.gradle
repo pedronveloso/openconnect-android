@@ -56,13 +56,14 @@ android {
         includeInBundle = false
     }
     lint {
-        disable += 'IconColors'
-        disable += 'InconsistentArrays'
-        disable += 'OldTargetApi'
-        disable += 'SuspiciousIndentation'
-
-        // It's a tremendous amount of work to get rid of all references to `Context` in the app
-        disable += 'StaticFieldLeak'
+        abortOnError = true
+        checkAllWarnings = true
+        warningsAsErrors = true
+        // Dependency releases should not make unrelated pull requests fail.
+        disable += 'GradleDependency'
+        error += 'AutoboxingStateCreation'
+        // Track existing nullability, accessor, and performance findings while checking new code.
+        baseline = file('lint-baseline.xml')
     }
 }
 

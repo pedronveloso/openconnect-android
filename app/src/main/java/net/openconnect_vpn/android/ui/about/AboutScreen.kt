@@ -151,7 +151,7 @@ private fun LinkRow(title: String, url: String, onOpen: (String) -> Unit, modifi
         title = title,
         supportingText = url.removePrefix("https://").removePrefix("www.").removeSuffix("/"),
         onClick = { onOpen(url) },
-        trailing = { Icon(painterResource(R.drawable.ic_open_in_new), contentDescription = null) },
+        content = { Icon(painterResource(R.drawable.ic_open_in_new), contentDescription = null) },
         modifier = modifier,
     )
 }
