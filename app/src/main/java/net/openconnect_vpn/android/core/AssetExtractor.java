@@ -129,7 +129,9 @@ public class AssetExtractor {
 						Log.d(TAG, "AssetExtractor: skipping " + fname);
 						continue;
 					}
-					Log.i(TAG, "AssetExtractor: writing " + fname);
+					if (Log.isLoggable(TAG, Log.INFO)) {
+						Log.i(TAG, "AssetExtractor: writing " + fname);
+					}
 					writeStream(zf.getInputStream(ze), file);
 					if ((flags & FL_NOEXEC) == 0) {
 						file.setExecutable(true);
@@ -151,17 +153,17 @@ public class AssetExtractor {
 	private static String readAndClose(Reader reader)
 			throws UnsupportedEncodingException, IOException {
 		StringWriter sw = new StringWriter();
-    	char[] buffer = new char[BUFLEN];
+		char[] buffer = new char[BUFLEN];
 
-    	while (true) {
-    		int len = reader.read(buffer);
-    		if (len == -1) {
-    			break;
-    		}
-    		sw.write(buffer, 0, len);
-    	}
+		while (true) {
+			int len = reader.read(buffer);
+			if (len == -1) {
+				break;
+			}
+			sw.write(buffer, 0, len);
+		}
 		reader.close();
-    	return sw.toString();
+		return sw.toString();
 	}
 
 	public static String readString(Context ctx, String name) {

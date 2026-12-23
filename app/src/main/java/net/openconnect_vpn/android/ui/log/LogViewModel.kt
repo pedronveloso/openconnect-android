@@ -1,5 +1,6 @@
 package net.openconnect_vpn.android.ui.log
 
+import android.annotation.SuppressLint
 import android.app.Application
 import android.preference.PreferenceManager
 import androidx.lifecycle.AndroidViewModel
@@ -21,11 +22,14 @@ class LogViewModel(application: Application) : AndroidViewModel(application) {
     )
     val state: StateFlow<LogUiState> = mutableState.asStateFlow()
 
+    // The connector binds for the lifetime of this ViewModel. onCleared removes the listener and unbinds.
+    @SuppressLint("StaticFieldLeak")
     private var listening: OpenVpnService? = null
 
     private val connector = object : VPNConnector(application, false) {
         override fun onUpdate(service: OpenVpnService) {
             if (listening !== service) {
+                listening?.setLogListener(null)
                 listening = service
                 service.setLogListener { read(service) }
                 read(service)
@@ -48,6 +52,7 @@ class LogViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         listening?.setLogListener(null)
+        listening = null
         connector.unbind()
     }
 }

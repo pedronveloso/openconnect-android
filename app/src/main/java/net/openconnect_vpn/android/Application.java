@@ -45,6 +45,6 @@ public class Application extends android.app.Application {
 
 		System.loadLibrary("openconnect");
 		System.loadLibrary("stoken");
-		ProfileManager.init(getApplicationContext());
+		ProfileManager.init(this);
 	}
 }

@@ -277,7 +277,9 @@ public class OpenVpnService extends VpnService {
 		} catch (IndexOutOfBoundsException e) {
 			/* empty DNS server list */
 		} catch (Exception e) {
-			Log.i(TAG, "server DNS IP is bogus, falling back to " + DNSServer + " for KeepAlive", e);
+			if (Log.isLoggable(TAG, Log.INFO)) {
+				Log.i(TAG, "server DNS IP is bogus, falling back to " + DNSServer + " for KeepAlive", e);
+			}
 		}
 
 		// set to 40% of the server's idle timeout value, to buy a little margin in case
@@ -286,7 +288,9 @@ public class OpenVpnService extends VpnService {
 		if (idle < 60 || idle > 7200)
 			idle = 1800;
 		idle = idle * 4 / 10;
-		Log.d(TAG, "calculated KeepAlive interval: " + idle + " seconds");
+		if (Log.isLoggable(TAG, Log.DEBUG)) {
+			Log.d(TAG, "calculated KeepAlive interval: " + idle + " seconds");
+		}
 
 		IntentFilter filter = new IntentFilter(KeepAlive.ACTION_KEEPALIVE_ALARM);
 		mKeepAlive = new KeepAlive(idle, DNSServer, mDeviceStateReceiver);
@@ -364,18 +368,18 @@ public class OpenVpnService extends VpnService {
 		// stopSelfResult(previous_startId) will not
 		mStartId = startId;
 
-        sessionServer = ProfileServers.session(profile.mPrefs);
-        mVPN = new OpenConnectManagementThread(getApplicationContext(), profile, this, sessionServer);
-        mVPNThread = new Thread(mVPN, "OpenVPNManagementThread");
-        mVPNThread.start();
+		sessionServer = ProfileServers.session(profile.mPrefs);
+		mVPN = new OpenConnectManagementThread(getApplicationContext(), profile, this, sessionServer);
+		mVPNThread = new Thread(mVPN, "OpenVPNManagementThread");
+		mVPNThread.start();
 
 		unregisterReceivers();
 		registerDeviceStateReceiver(mVPN);
 
 		ProfileManager.setConnectedVpnProfile(profile);
 
-        return START_NOT_STICKY;
-    }
+		return START_NOT_STICKY;
+	}
 
 	public Builder getVpnServiceBuilder() {
 		VpnService.Builder b = new VpnService.Builder();

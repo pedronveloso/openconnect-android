@@ -42,11 +42,11 @@ fun ActionRow(
     modifier: Modifier = Modifier,
     supportingText: String? = null,
     enabled: Boolean = true,
-    trailing: @Composable (() -> Unit)? = null,
+    content: @Composable (() -> Unit)? = null,
 ) {
     ListItem(
         supportingContent = supportingText?.let { { Text(it) } },
-        trailingContent = trailing,
+        trailingContent = content,
         colors = rowColors(),
         contentPadding = RowContentPadding,
         modifier = modifier

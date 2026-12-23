@@ -65,6 +65,15 @@ permission when you first connect.
 
 ## Testing
 
+GitHub Actions runs Android and Compose lint, JVM tests, and a debug build on
+pull requests and pushes to `main`. Lint warnings fail CI. Existing findings in
+`app/lint-baseline.xml` stay visible for cleanup as the affected code changes.
+
+Set the `OPENCODE_API_KEY` repository secret to enable advisory OpenCode
+comments on ready pull requests from trusted branches in this repository. The
+review sends the PR diff and relevant source context to OpenCode's model
+provider.
+
 ```sh
 ./gradlew testDebugUnitTest lint
 ./gradlew connectedDebugAndroidTest

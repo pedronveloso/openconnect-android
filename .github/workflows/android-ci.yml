@@ -1,0 +1,63 @@
+name: Android CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Android checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out app and native sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c # v6.0.0
+        with:
+          distribution: temurin
+          # The Gradle daemon requests JDK 25; JDK 21 stays on PATH for the Android SDK tools.
+          java-version: |
+            25
+            21
+
+      - name: Install Android SDK packages
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;37.0.0"'
+
+      - name: Set up Gradle and validate the wrapper
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        with:
+          cache-provider: basic
+
+      - name: Build native libraries and Java wrappers
+        run: ./misc/build-native-docker.sh
+
+      - name: Run Android Lint, JVM tests, and debug build
+        run: >-
+          ./gradlew --continue
+          -Porg.gradle.java.installations.fromEnv=JAVA_HOME_25_X64
+          -Pkotlin.compiler.execution.strategy=in-process
+          lint testDebugUnitTest assembleDebug
+
+      - name: Upload lint and test reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-reports
+          path: |
+            app/build/reports/lint-results*
+            app/build/reports/tests/
+            app/build/test-results/
+          if-no-files-found: ignore

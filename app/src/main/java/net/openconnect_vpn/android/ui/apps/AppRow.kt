@@ -34,14 +34,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.openconnect_vpn.android.data.AppInfo
 
-/** An app with a tick box. [tag] is a short note beside it. */
+/** An app with a tick box. [content] is a short note beside it. */
 @Composable
 fun AppRow(
     app: AppInfo,
     checked: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
-    tag: @Composable (() -> Unit)? = null,
+    content: @Composable (() -> Unit)? = null,
 ) {
     Row(
         modifier = modifier
@@ -63,7 +63,7 @@ fun AppRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        tag?.invoke()
+        content?.invoke()
         Checkbox(checked = checked, onCheckedChange = null)
     }
 }

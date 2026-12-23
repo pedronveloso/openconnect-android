@@ -188,8 +188,11 @@ class SitesViewModel(application: Application, private val uuid: String) : Andro
         val on = mutableState.value.enabled
         val (host, address) = added.first()
         mutableMessage.value = when {
-            added.size > 1 && on -> SitesNotice(string(R.string.route_test_added_many, added.size))
-            added.size > 1 -> SitesNotice(string(R.string.route_test_added_many_off, added.size), turnOn = true)
+            added.size > 1 -> {
+                val message = if (on) R.plurals.route_test_added_many else R.plurals.route_test_added_many_off
+                val resources = getApplication<Application>().resources
+                SitesNotice(resources.getQuantityString(message, added.size, added.size), turnOn = !on)
+            }
             on -> SitesNotice(string(R.string.route_test_added, host, address.display))
             else -> SitesNotice(string(R.string.route_test_added_off, host, address.display), turnOn = true)
         }

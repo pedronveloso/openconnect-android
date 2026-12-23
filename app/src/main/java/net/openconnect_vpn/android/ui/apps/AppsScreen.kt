@@ -240,7 +240,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.appRows(
             app = app,
             checked = checked,
             onToggle = { actions.toggle(app.packageName) },
-            tag = if (checked) {
+            content = if (checked) {
                 { RouteBadge(direct = state.mode == SplitMode.Exclude) }
             } else {
                 null
