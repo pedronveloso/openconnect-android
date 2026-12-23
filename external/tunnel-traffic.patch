@@ -1,0 +1,152 @@
+--- a/openconnect-internal.h
++++ b/openconnect-internal.h
+@@ -778,6 +778,10 @@
+ 	int max_qlen;
+ 	struct oc_stats stats;
+ 	openconnect_stats_vfn stats_handler;
++#ifdef __ANDROID__
++	void (*traffic_observer)(void *data, const unsigned char *ip, unsigned len, int outgoing);
++	void *traffic_observer_data;
++#endif
+ 
+ 	socklen_t peer_addrlen;
+ 	struct sockaddr *peer_addr;
+--- a/mainloop.c
++++ b/mainloop.c
+@@ -71,6 +71,10 @@
+ 
+ 			vpninfo->stats.tx_pkts++;
+ 			vpninfo->stats.tx_bytes += out_pkt->len;
++#ifdef __ANDROID__
++			if (vpninfo->traffic_observer)
++				vpninfo->traffic_observer(vpninfo->traffic_observer_data, out_pkt->data, out_pkt->len, 1);
++#endif
+ 			work_done = 1;
+ 
+ 			if (queue_packet(&vpninfo->outgoing_queue, out_pkt) +
+@@ -97,9 +101,17 @@
+ 
+ 		vpninfo->stats.rx_pkts++;
+ 		vpninfo->stats.rx_bytes += this->len;
++#ifdef __ANDROID__
++		if (vpninfo->traffic_observer)
++			vpninfo->traffic_observer(vpninfo->traffic_observer_data, this->data, this->len, 0);
++#endif
+ 
+ 		free_pkt(vpninfo, this);
+ 	}
++#ifdef __ANDROID__
++	if (vpninfo->traffic_observer)
++		vpninfo->traffic_observer(vpninfo->traffic_observer_data, NULL, 0, 0);
++#endif
+ 	/* Work is not done if we just got rid of packets off the queue */
+ 	return work_done;
+ }
+--- a/jni.c
++++ b/jni.c
+@@ -15,7 +15,12 @@
+ 
+ #include <config.h>
+ 
++#ifdef __ANDROID__
++#include "openconnect-internal.h"
++#include "tunnel-traffic.h"
++#else
+ #include "openconnect.h"
++#endif
+ 
+ #include <jni.h>
+ 
+@@ -1145,6 +1150,80 @@
+ 	return openconnect_setup_dtls(ctx->vpninfo, arg);
+ }
+ 
++#ifdef __ANDROID__
++struct traffic_batch {
++	JNIEnv *env;
++	jobject receiver;
++	jmethodID callback;
++	jobject buffer;
++	unsigned count;
++	uint8_t records[TRAFFIC_BATCH_SIZE * TRAFFIC_RECORD_SIZE];
++};
++
++static void flush_traffic(struct traffic_batch *batch)
++{
++	JNIEnv *env = batch->env;
++
++	(*env)->CallVoidMethod(env, batch->receiver, batch->callback, batch->buffer, (jint)batch->count);
++	batch->count = 0;
++}
++
++static void observe_traffic(void *data, const unsigned char *ip, unsigned len, int outgoing)
++{
++	struct traffic_batch *batch = data;
++
++	if (!batch->callback)
++		return;
++	if (ip) {
++		traffic_record(batch->records + batch->count * TRAFFIC_RECORD_SIZE, ip, len, outgoing);
++		batch->count++;
++	}
++	if (batch->count && (!ip || batch->count == TRAFFIC_BATCH_SIZE)) {
++		flush_traffic(batch);
++		if ((*batch->env)->ExceptionCheck(batch->env)) {
++			(*batch->env)->ExceptionClear(batch->env);
++			batch->callback = NULL;
++		}
++	}
++}
++
++static int mainloop_with_traffic(struct libctx *ctx, JNIEnv *env, jobject receiver,
++				 int timeout, int interval)
++{
++	struct traffic_batch batch = { .env = env, .receiver = receiver };
++	jclass cls = (*env)->GetObjectClass(env, receiver);
++	int result;
++
++	if (cls) {
++		batch.callback = (*env)->GetMethodID(env, cls, "onTunnelTraffic", "(Ljava/nio/ByteBuffer;I)V");
++		(*env)->DeleteLocalRef(env, cls);
++	}
++	if (!batch.callback) {
++		/* Other users of the upstream Java wrapper have no traffic observer. */
++		(*env)->ExceptionClear(env);
++		return openconnect_mainloop(ctx->vpninfo, timeout, interval);
++	}
++	batch.buffer = (*env)->NewDirectByteBuffer(env, batch.records, sizeof(batch.records));
++	if (!batch.buffer) {
++		(*env)->ExceptionClear(env);
++		return openconnect_mainloop(ctx->vpninfo, timeout, interval);
++	}
++	/* A zero-count callback marks the observer available before any traffic. */
++	flush_traffic(&batch);
++	if ((*env)->ExceptionCheck(env)) {
++		(*env)->ExceptionClear(env);
++	} else {
++		ctx->vpninfo->traffic_observer = observe_traffic;
++		ctx->vpninfo->traffic_observer_data = &batch;
++	}
++	result = openconnect_mainloop(ctx->vpninfo, timeout, interval);
++	ctx->vpninfo->traffic_observer = NULL;
++	ctx->vpninfo->traffic_observer_data = NULL;
++	(*env)->DeleteLocalRef(env, batch.buffer);
++	return result;
++}
++#endif
++
+ JNIEXPORT jint JNICALL Java_org_infradead_libopenconnect_LibOpenConnect_mainloop(
+ 	JNIEnv *jenv, jobject jobj, jint arg0, jint arg1)
+ {
+@@ -1152,7 +1231,11 @@
+ 
+ 	if (!ctx)
+ 		return -EINVAL;
++#ifdef __ANDROID__
++	return mainloop_with_traffic(ctx, jenv, jobj, arg0, arg1);
++#else
+ 	return openconnect_mainloop(ctx->vpninfo, arg0, arg1);
++#endif
+ }
+ 
+ JNIEXPORT void JNICALL Java_org_infradead_libopenconnect_LibOpenConnect_setLogLevel(

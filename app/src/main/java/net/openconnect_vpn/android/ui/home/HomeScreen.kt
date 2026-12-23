@@ -55,6 +55,7 @@ interface HomeActions {
     fun openApps(uuid: String)
     fun openDirect(uuid: String)
     fun openLog()
+    fun openTraffic()
     fun openSettings()
     fun openAbout()
     fun openLink(url: String)
@@ -150,6 +151,15 @@ fun HomeScreen(state: HomeUiState, actions: HomeActions, modifier: Modifier = Mo
                     onClick = { actions.openLink("https://speed.cloudflare.com/") },
                 )
             }
+            if (state.connected && login == null) {
+                SectionCard {
+                    NavigationRow(
+                        title = stringResource(R.string.traffic_by_app),
+                        icon = R.drawable.ic_traffic,
+                        onClick = actions::openTraffic,
+                    )
+                }
+            }
         }
     }
 
@@ -239,6 +249,7 @@ private object NoActions : HomeActions {
     override fun openApps(uuid: String) = Unit
     override fun openDirect(uuid: String) = Unit
     override fun openLog() = Unit
+    override fun openTraffic() = Unit
     override fun openSettings() = Unit
     override fun openAbout() = Unit
     override fun openLink(url: String) = Unit

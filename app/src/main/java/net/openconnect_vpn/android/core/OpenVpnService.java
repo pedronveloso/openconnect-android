@@ -33,6 +33,7 @@ import net.openconnect_vpn.android.data.ProfileServers;
 import net.openconnect_vpn.android.data.Rates;
 import net.openconnect_vpn.android.data.ServerSession;
 import net.openconnect_vpn.android.data.TrafficMeter;
+import net.openconnect_vpn.android.data.TunnelTrafficSnapshot;
 
 import java.util.List;
 
@@ -109,7 +110,7 @@ public class OpenVpnService extends VpnService {
 	private int mStartId;
 
 	private Thread mVPNThread;
-	private OpenConnectManagementThread mVPN;
+	private volatile OpenConnectManagementThread mVPN;
 
 	private UserDialog mDialog;
 	private Context mDialogContext;
@@ -637,6 +638,15 @@ public class OpenVpnService extends VpnService {
 			mStats = stats;
 		}
 		wakeUpActivity();
+	}
+
+	@Nullable
+	public synchronized TunnelTrafficSnapshot getTunnelTraffic() {
+		OpenConnectManagementThread session = mVPN;
+		if (mConnectionState != OpenConnectManagementThread.STATE_CONNECTED || session == null) {
+			return null;
+		}
+		return session.getTunnelTraffic();
 	}
 
 	@NonNull

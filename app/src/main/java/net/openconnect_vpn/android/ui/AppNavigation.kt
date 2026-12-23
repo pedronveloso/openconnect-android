@@ -26,12 +26,14 @@ import net.openconnect_vpn.android.ui.home.HomeViewModel
 import net.openconnect_vpn.android.ui.log.LogRoute
 import net.openconnect_vpn.android.ui.profile.ProfileRoute
 import net.openconnect_vpn.android.ui.settings.SettingsRoute
+import net.openconnect_vpn.android.ui.traffic.TrafficRoute
 
 private const val HOME = "home"
 private const val APPS = "apps"
 private const val DIRECT = "direct"
 private const val SITES = "sites"
 private const val LOG = "log"
+private const val TRAFFIC = "traffic"
 private const val PROFILE = "profile"
 private const val SETTINGS = "settings"
 private const val ABOUT = "about"
@@ -77,6 +79,7 @@ fun AppNavigation(home: HomeViewModel, modifier: Modifier = Modifier) {
                             onOpenApps = { uuid, live -> open("$APPS/$uuid/$live") },
                             onOpenDirect = { uuid -> open("$DIRECT/$uuid") },
                             onOpenLog = { open(LOG) },
+                            onOpenTraffic = { open(TRAFFIC) },
                             onEditProfile = { open("$PROFILE/$it") },
                             onOpenSettings = { open(SETTINGS) },
                             onOpenAbout = { open(ABOUT) },
@@ -85,6 +88,8 @@ fun AppNavigation(home: HomeViewModel, modifier: Modifier = Modifier) {
                     }
 
                     LOG -> LogRoute(onClose = pop)
+
+                    TRAFFIC -> TrafficRoute(home.vpn, onBack = pop)
 
                     SETTINGS -> SettingsRoute(onClose = pop)
 

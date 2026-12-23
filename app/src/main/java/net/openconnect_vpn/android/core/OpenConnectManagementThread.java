@@ -24,7 +24,9 @@
 
 package net.openconnect_vpn.android.core;
 
+import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import java.io.BufferedWriter;
 import java.io.File;
@@ -33,6 +35,7 @@ import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.net.InetAddress;
+import java.nio.ByteBuffer;
 import java.security.MessageDigest;
 import java.text.DateFormat;
 import java.util.ArrayList;
@@ -67,6 +70,8 @@ import net.openconnect_vpn.android.data.DirectRoutes;
 import net.openconnect_vpn.android.data.DirectSites;
 import net.openconnect_vpn.android.data.ResolvedSite;
 import net.openconnect_vpn.android.data.TwoStepLogin;
+import net.openconnect_vpn.android.data.TunnelTrafficSession;
+import net.openconnect_vpn.android.data.TunnelTrafficSnapshot;
 import net.openconnect_vpn.android.data.ServerSession;
 
 public class OpenConnectManagementThread implements Runnable, OpenVPNManagement {
@@ -89,6 +94,7 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 	private String mFilesDir;
 	private String mCacheDir;
 	private final ServerSession mServer;
+	private final TunnelTrafficSession traffic;
 
 	private LibOpenConnect mOC;
 	private boolean mAuthgroupSet = false;
@@ -113,6 +119,7 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 		mOpenVPNService = openVpnService;
 		mPrefs = mProfile.mPrefs;
 		mServer = server;
+		traffic = TunnelTrafficSession.create(context);
 		mAppPrefs = PreferenceManager.getDefaultSharedPreferences(mContext);
 	}
 
@@ -270,23 +277,26 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 
 	private static final class AndroidOC extends LibOpenConnect {
 		private final OpenVpnService service;
+		private final TunnelTrafficSession traffic;
 		private final ToIntBiFunction<LibOpenConnect, String> validatePeerCert;
 		private final ToIntFunction<AuthForm> processAuthForm;
 
 		AndroidOC(OpenVpnService service, ToIntBiFunction<LibOpenConnect, String> validatePeerCert,
-				ToIntFunction<AuthForm> processAuthForm) {
+				ToIntFunction<AuthForm> processAuthForm, TunnelTrafficSession traffic) {
 			super();
 			this.service = service;
 			this.validatePeerCert = validatePeerCert;
 			this.processAuthForm = processAuthForm;
+			this.traffic = traffic;
 		}
 
 		AndroidOC(String userAgent, OpenVpnService service, ToIntBiFunction<LibOpenConnect, String> validatePeerCert,
-				ToIntFunction<AuthForm> processAuthForm) {
+				ToIntFunction<AuthForm> processAuthForm, TunnelTrafficSession traffic) {
 			super(userAgent);
 			this.service = service;
 			this.validatePeerCert = validatePeerCert;
 			this.processAuthForm = processAuthForm;
+			this.traffic = traffic;
 		}
 
 		@Override
@@ -317,6 +327,11 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 			}
 		}
 
+		@Keep // Called by the native OpenConnect mainloop.
+		private void onTunnelTraffic(ByteBuffer records, int count) {
+			traffic.accept(records, count);
+		}
+
 		@Override
 		public void onStatsUpdate(VPNStats stats) {
 			service.setStats(stats);
@@ -327,8 +342,12 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 	public void run() {
 		logStats();
 
-		if (!runVPN()) {
-			log("VPN terminated with errors");
+		try {
+			if (!runVPN()) {
+				log("VPN terminated with errors");
+			}
+		} finally {
+			traffic.close();
 		}
 		setState(STATE_DISCONNECTED);
 
@@ -339,6 +358,11 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 		UserDialog.clearDeferredPrefs();
 
 		mOpenVPNService.threadDone();
+	}
+
+	@Nullable
+	TunnelTrafficSnapshot getTunnelTraffic() {
+		return traffic.snapshot();
 	}
 
 	private synchronized void setState(int state) {
@@ -867,9 +891,9 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 		setState(STATE_CONNECTING);
 		synchronized (mMainloopLock) {
 			if (userAgent != null)
-				mOC = new AndroidOC(userAgent, mOpenVPNService, this::validatePeerCert, this::processAuthForm);
+				mOC = new AndroidOC(userAgent, mOpenVPNService, this::validatePeerCert, this::processAuthForm, traffic);
 			else
-				mOC = new AndroidOC(mOpenVPNService, this::validatePeerCert, this::processAuthForm);
+				mOC = new AndroidOC(mOpenVPNService, this::validatePeerCert, this::processAuthForm, traffic);
 		}
 
 		if (setPreferences() == false) {
@@ -997,6 +1021,7 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 			}
 			return null;
 		}
+		traffic.tunnelChanged();
 		return pfd;
 	}
 

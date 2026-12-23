@@ -6,8 +6,12 @@ import android.preference.PreferenceManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import net.openconnect_vpn.android.core.OpenVpnService
 import net.openconnect_vpn.android.core.VPNConnector
+
+data class VpnTrafficSnapshot(val totals: TunnelBytes, val byApp: TunnelTrafficSnapshot?)
 
 /**
  * Publishes the state of [OpenVpnService] while an activity is in front.
@@ -20,6 +24,13 @@ class VpnRepository {
     val snapshot: StateFlow<VpnSnapshot> = mutableSnapshot.asStateFlow()
 
     private var connector: VPNConnector? = null
+
+    // Read the per-app snapshot on the existing status cadence only while its screen collects it.
+    val tunnelTraffic = snapshot.map { status ->
+        if (!status.isConnected) null else connector?.service?.let { service ->
+            VpnTrafficSnapshot(TunnelBytes(status.rxBytes, status.txBytes), service.tunnelTraffic)
+        }
+    }.distinctUntilChanged()
 
     fun attach(activity: Activity) {
         val meter = TrafficMeter()

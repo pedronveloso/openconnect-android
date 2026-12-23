@@ -134,10 +134,12 @@ $(ARCH_STOKEN_TARGETS) : %/libstoken.so : %/sysroot stoken/configure
 		DESTDIR=$(TOPDIR)/$*/out
 	cp -L $*/out/lib/libstoken.so $*/
 
-$(ARCH_OC_TARGETS) : %/libopenconnect.so :
+$(ARCH_OC_TARGETS) : %/libopenconnect.so : tunnel-traffic.patch tunnel-traffic.h
 	rm -rf $*/openconnect
 	mkdir -p $*/openconnect
 	cp -a openconnect $*/
+	patch -d $*/openconnect -p1 < tunnel-traffic.patch
+	cp tunnel-traffic.h $*/openconnect/
 	# point the download mirrors at the release series used above
 	sed -i -e 's|sources/libxml2/2\.[0-9]*$$|sources/libxml2/2.15|' \
 		-e 's|gcrypt/gnutls/v3\.[0-9]*$$|gcrypt/gnutls/v3.8|' \

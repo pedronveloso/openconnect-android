@@ -142,7 +142,10 @@ private fun ColumnScope.Connecting(state: ConnectionUiState.Connecting, onCancel
 }
 
 @Composable
-private fun ColumnScope.Connected(state: ConnectionUiState.Connected, onDisconnect: () -> Unit) {
+private fun ColumnScope.Connected(
+    state: ConnectionUiState.Connected,
+    onDisconnect: () -> Unit,
+) {
     Headline(
         text = stringResource(R.string.status_connected),
         icon = R.drawable.ic_check_circle,
