@@ -7,6 +7,7 @@ import kotlinx.collections.immutable.toImmutableList
 import net.openconnect_vpn.android.data.trackers.TrackerCounts
 import net.openconnect_vpn.android.data.trackers.TrackerListInfo
 import net.openconnect_vpn.android.data.trackers.TrackerSettings
+import net.openconnect_vpn.android.data.trackers.domainSuffixes
 
 /** [label] is null when the app is not known. */
 @Immutable
@@ -52,7 +53,7 @@ internal fun trackersUiState(
             .map { AppBlocks(it.key, label(it.key), it.value) }
             .toImmutableList(),
         recent = counts.recent
-            .filter { lookup -> lookup.domain !in settings.allowed }
+            .filter { lookup -> domainSuffixes(lookup.domain).none(settings.allowed::contains) }
             .map { RecentBlock(it.domain, it.packageName, label(it.packageName), it.time) }
             .toImmutableList(),
         allowed = settings.allowed.sorted().toImmutableList(),

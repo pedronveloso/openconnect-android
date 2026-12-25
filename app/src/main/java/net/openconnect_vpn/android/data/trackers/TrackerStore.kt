@@ -105,7 +105,13 @@ class TrackerStore private constructor(private val context: Context) {
         if (fetched.domainCount < MIN_DOMAINS) throw IOException("The list is too short")
         val temporary = File(context.filesDir, "tracker-list.tmp")
         temporary.writeText(text)
-        if (!temporary.renameTo(listFile)) throw IOException("The list cannot be saved")
+        use(temporary, fetched)
+    }
+
+    /* Under the same lock as currentList(), which might otherwise put back the list it was reading. */
+    @Synchronized
+    private fun use(downloaded: File, fetched: TrackerList) {
+        if (!downloaded.renameTo(listFile)) throw IOException("The list cannot be saved")
         list = fetched
     }
 

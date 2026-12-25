@@ -173,11 +173,11 @@ private fun InfoRow(
     title: String,
     modifier: Modifier = Modifier,
     supportingText: String? = null,
-    trailing: @Composable (() -> Unit)? = null,
+    content: @Composable (() -> Unit)? = null,
 ) {
     ListItem(
         supportingContent = supportingText?.let { { Text(it) } },
-        trailingContent = trailing,
+        trailingContent = content,
         colors = rowColors(),
         contentPadding = RowContentPadding,
         modifier = modifier,

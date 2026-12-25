@@ -16,7 +16,7 @@ class TrackersUiStateTest {
                 byApp = mapOf("" to 1L, "com.example.game" to 3L),
                 recent = listOf(
                     BlockedLookup(2, "com.example.game", "tracker.com"),
-                    BlockedLookup(1, "", "allowed.com"),
+                    BlockedLookup(1, "", "ads.allowed.com"),
                 ),
             ),
             mapOf("com.example.game" to "Game"),
