@@ -68,6 +68,9 @@ permission when you first connect.
 GitHub Actions runs Android and Compose lint, JVM tests, and a debug build on
 pull requests and pushes to `main`. Lint warnings fail CI.
 
+Dependabot opens update pull requests for Gradle and GitHub Actions once a month.
+The native library versions in `external/Makefile` are updated by hand.
+
 Set the `OPENCODE_API_KEY` repository secret to enable advisory OpenCode
 comments on ready pull requests from trusted branches in this repository. The
 review sends the PR diff and relevant source context to OpenCode's model

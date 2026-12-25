@@ -1,0 +1,21 @@
+version: 2
+
+updates:
+  # Android, Compose and Kotlin dependencies, Gradle plugins and the Gradle wrapper.
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      # Major updates stay out of the group, so each gets its own pull request.
+      gradle-minor-patch:
+        update-types: [minor, patch]
+
+  # Actions are pinned to a commit SHA. Dependabot updates the SHA and the version comment after it.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      github-actions:
+        patterns: ["*"]
