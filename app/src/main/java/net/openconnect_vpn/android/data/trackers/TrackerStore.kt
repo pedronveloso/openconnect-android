@@ -109,7 +109,8 @@ class TrackerStore private constructor(private val context: Context) {
         list = fetched
     }
 
-    /** The blocker of one connection. */
+    /** The blocker of one connection. Java would otherwise see an internal function under a mangled name. */
+    @JvmName("blocker")
     internal fun blocker(): TrackerBlocker {
         val connectivity = context.getSystemService(ConnectivityManager::class.java)
         val owners = ConcurrentHashMap<Int, LookupOwner>()
