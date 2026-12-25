@@ -84,6 +84,8 @@ dependencies {
     lintChecks libs.compose.lint
 
     testImplementation libs.junit
+    // android.jar has only stubs of org.json for JVM tests
+    testImplementation libs.json
     androidTestImplementation platform(libs.compose.bom)
     androidTestImplementation libs.compose.ui.test.junit4
     androidTestImplementation libs.androidx.junit

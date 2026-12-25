@@ -32,6 +32,9 @@ Under `app/src/main/java/net/openconnect_vpn/android/`:
 - `data/ProfileSettings.kt`: the preference keys of a profile and their defaults.
   A new profile must have them stored, as the connection reads a missing switch
   as off.
+- `data/trackers/`: tracker blocking. `external/tunnel-traffic.patch` hands the DNS
+  packets of the tunnel to `TrackerBlocker`; the list and its rules are in
+  `app/src/main/assets/trackers/` (see the `NOTICE.md` there for their licences).
 - `ui/about/Disclosures.kt` credits the libraries; keep it in step with
   `external/Makefile`.
 
@@ -84,6 +87,9 @@ shows how the real Cisco server behaves.
 
 ## Behaviour to preserve
 
+- Tracker blocking fetches nothing by itself: the list is updated only from the
+  button, and the bundled one works offline. Names under the VPN's search domain
+  are never blocked.
 - The login form keeps its fields while the app is in the background. Password
   managers fill the fields they saw before opening their own window.
 

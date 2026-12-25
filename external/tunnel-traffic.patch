@@ -1,47 +1,5 @@
---- a/openconnect-internal.h
-+++ b/openconnect-internal.h
-@@ -778,6 +778,10 @@
- 	int max_qlen;
- 	struct oc_stats stats;
- 	openconnect_stats_vfn stats_handler;
-+#ifdef __ANDROID__
-+	void (*traffic_observer)(void *data, const unsigned char *ip, unsigned len, int outgoing);
-+	void *traffic_observer_data;
-+#endif
- 
- 	socklen_t peer_addrlen;
- 	struct sockaddr *peer_addr;
---- a/mainloop.c
-+++ b/mainloop.c
-@@ -71,6 +71,10 @@
- 
- 			vpninfo->stats.tx_pkts++;
- 			vpninfo->stats.tx_bytes += out_pkt->len;
-+#ifdef __ANDROID__
-+			if (vpninfo->traffic_observer)
-+				vpninfo->traffic_observer(vpninfo->traffic_observer_data, out_pkt->data, out_pkt->len, 1);
-+#endif
- 			work_done = 1;
- 
- 			if (queue_packet(&vpninfo->outgoing_queue, out_pkt) +
-@@ -97,9 +101,17 @@
- 
- 		vpninfo->stats.rx_pkts++;
- 		vpninfo->stats.rx_bytes += this->len;
-+#ifdef __ANDROID__
-+		if (vpninfo->traffic_observer)
-+			vpninfo->traffic_observer(vpninfo->traffic_observer_data, this->data, this->len, 0);
-+#endif
- 
- 		free_pkt(vpninfo, this);
- 	}
-+#ifdef __ANDROID__
-+	if (vpninfo->traffic_observer)
-+		vpninfo->traffic_observer(vpninfo->traffic_observer_data, NULL, 0, 0);
-+#endif
- 	/* Work is not done if we just got rid of packets off the queue */
- 	return work_done;
- }
+diff --git a/jni.c b/jni.c
+index 112080c..6a2373f 100644
 --- a/jni.c
 +++ b/jni.c
 @@ -15,7 +15,12 @@
@@ -57,7 +15,7 @@
  
  #include <jni.h>
  
-@@ -1145,6 +1150,80 @@
+@@ -1145,6 +1150,159 @@ JNIEXPORT jint JNICALL Java_org_infradead_libopenconnect_LibOpenConnect_setupDTL
  	return openconnect_setup_dtls(ctx->vpninfo, arg);
  }
  
@@ -135,18 +93,185 @@
 +}
 +#endif
 +
++#ifdef __ANDROID__
++struct dns_hook {
++	JNIEnv *env;
++	jobject receiver;
++	jmethodID callback;
++	struct openconnect_info *vpninfo;
++};
++
++/* The app answers with null (leave the packet alone), an empty array (drop it),
++ * or a packet: the reply to an outgoing query, or a rewritten incoming answer. */
++static int filter_dns(void *data, struct pkt *pkt, int outgoing)
++{
++	struct dns_hook *hook = data;
++	JNIEnv *env = hook->env;
++	jbyteArray packet, result;
++	int consumed = 0;
++	jsize size;
++
++	if (!hook->callback)
++		return 0;
++	packet = (*env)->NewByteArray(env, pkt->len);
++	if (!packet) {
++		(*env)->ExceptionClear(env);
++		return 0;
++	}
++	(*env)->SetByteArrayRegion(env, packet, 0, pkt->len, (const jbyte *)pkt->data);
++	result = (*env)->CallObjectMethod(env, hook->receiver, hook->callback,
++					  packet, (jboolean)!!outgoing);
++	(*env)->DeleteLocalRef(env, packet);
++	if ((*env)->ExceptionCheck(env)) {
++		(*env)->ExceptionClear(env);
++		hook->callback = NULL;
++		return 0;
++	}
++	if (!result)
++		return 0;
++
++	size = (*env)->GetArrayLength(env, result);
++	if (outgoing) {
++		consumed = 1;
++		if (size > 0) {
++			struct pkt *reply = alloc_pkt(hook->vpninfo, size + hook->vpninfo->pkt_trailer);
++			if (reply) {
++				reply->len = size;
++				(*env)->GetByteArrayRegion(env, result, 0, size, (jbyte *)reply->data);
++				queue_packet(&hook->vpninfo->incoming_queue, reply);
++			}
++		}
++	} else if (size == pkt->len) {
++		(*env)->GetByteArrayRegion(env, result, 0, size, (jbyte *)pkt->data);
++	}
++	(*env)->DeleteLocalRef(env, result);
++	return consumed;
++}
++
++static int mainloop_with_hooks(struct libctx *ctx, JNIEnv *env, jobject receiver,
++			       int timeout, int interval)
++{
++	struct dns_hook hook = { .env = env, .receiver = receiver, .vpninfo = ctx->vpninfo };
++	jclass cls = (*env)->GetObjectClass(env, receiver);
++	int result;
++
++	if (cls) {
++		hook.callback = (*env)->GetMethodID(env, cls, "onDnsPacket", "([BZ)[B");
++		(*env)->DeleteLocalRef(env, cls);
++	}
++	if (hook.callback) {
++		ctx->vpninfo->dns_filter = filter_dns;
++		ctx->vpninfo->dns_filter_data = &hook;
++	} else {
++		(*env)->ExceptionClear(env);
++	}
++	result = mainloop_with_traffic(ctx, env, receiver, timeout, interval);
++	ctx->vpninfo->dns_filter = NULL;
++	ctx->vpninfo->dns_filter_data = NULL;
++	return result;
++}
++#endif
++
  JNIEXPORT jint JNICALL Java_org_infradead_libopenconnect_LibOpenConnect_mainloop(
  	JNIEnv *jenv, jobject jobj, jint arg0, jint arg1)
  {
-@@ -1152,7 +1231,11 @@
+@@ -1152,7 +1310,11 @@ JNIEXPORT jint JNICALL Java_org_infradead_libopenconnect_LibOpenConnect_mainloop
  
  	if (!ctx)
  		return -EINVAL;
 +#ifdef __ANDROID__
-+	return mainloop_with_traffic(ctx, jenv, jobj, arg0, arg1);
++	return mainloop_with_hooks(ctx, jenv, jobj, arg0, arg1);
 +#else
  	return openconnect_mainloop(ctx->vpninfo, arg0, arg1);
 +#endif
  }
  
  JNIEXPORT void JNICALL Java_org_infradead_libopenconnect_LibOpenConnect_setLogLevel(
+diff --git a/mainloop.c b/mainloop.c
+index f4babc7..156f9a0 100644
+--- a/mainloop.c
++++ b/mainloop.c
+@@ -18,6 +18,9 @@
+ #include <config.h>
+ 
+ #include "openconnect-internal.h"
++#ifdef __ANDROID__
++#include "tunnel-dns.h"
++#endif
+ 
+ #include <unistd.h>
+ #ifndef _WIN32
+@@ -69,8 +72,23 @@ int tun_mainloop(struct openconnect_info *vpninfo, int *timeout, int readable, i
+ 			if (os_read_tun(vpninfo, out_pkt))
+ 				break;
+ 
++#ifdef __ANDROID__
++			if (vpninfo->dns_filter &&
++			    tunnel_dns_candidate(out_pkt->data, out_pkt->len, 1) &&
++			    vpninfo->dns_filter(vpninfo->dns_filter_data, out_pkt, 1)) {
++				/* Not sent: the buffer is read into again. */
++				out_pkt->len = len;
++				work_done = 1;
++				continue;
++			}
++#endif
++
+ 			vpninfo->stats.tx_pkts++;
+ 			vpninfo->stats.tx_bytes += out_pkt->len;
++#ifdef __ANDROID__
++			if (vpninfo->traffic_observer)
++				vpninfo->traffic_observer(vpninfo->traffic_observer_data, out_pkt->data, out_pkt->len, 1);
++#endif
+ 			work_done = 1;
+ 
+ 			if (queue_packet(&vpninfo->outgoing_queue, out_pkt) +
+@@ -90,6 +108,12 @@ int tun_mainloop(struct openconnect_info *vpninfo, int *timeout, int readable, i
+ 
+ 		unmonitor_write_fd(vpninfo, tun);
+ 
++#ifdef __ANDROID__
++		if (vpninfo->dns_filter &&
++		    tunnel_dns_candidate(this->data, this->len, 0))
++			vpninfo->dns_filter(vpninfo->dns_filter_data, this, 0);
++#endif
++
+ 		if (os_write_tun(vpninfo, this)) {
+ 			requeue_packet(&vpninfo->incoming_queue, this);
+ 			break;
+@@ -97,9 +121,17 @@ int tun_mainloop(struct openconnect_info *vpninfo, int *timeout, int readable, i
+ 
+ 		vpninfo->stats.rx_pkts++;
+ 		vpninfo->stats.rx_bytes += this->len;
++#ifdef __ANDROID__
++		if (vpninfo->traffic_observer)
++			vpninfo->traffic_observer(vpninfo->traffic_observer_data, this->data, this->len, 0);
++#endif
+ 
+ 		free_pkt(vpninfo, this);
+ 	}
++#ifdef __ANDROID__
++	if (vpninfo->traffic_observer)
++		vpninfo->traffic_observer(vpninfo->traffic_observer_data, NULL, 0, 0);
++#endif
+ 	/* Work is not done if we just got rid of packets off the queue */
+ 	return work_done;
+ }
+diff --git a/openconnect-internal.h b/openconnect-internal.h
+index 78d701d..de54f4b 100644
+--- a/openconnect-internal.h
++++ b/openconnect-internal.h
+@@ -778,6 +778,14 @@ struct openconnect_info {
+ 	int max_qlen;
+ 	struct oc_stats stats;
+ 	openconnect_stats_vfn stats_handler;
++#ifdef __ANDROID__
++	void (*traffic_observer)(void *data, const unsigned char *ip, unsigned len, int outgoing);
++	void *traffic_observer_data;
++	/* Returns nonzero if it consumed an outgoing packet: dropped, or answered
++	 * through incoming_queue. It may rewrite an incoming one in place. */
++	int (*dns_filter)(void *data, struct pkt *pkt, int outgoing);
++	void *dns_filter_data;
++#endif
+ 
+ 	socklen_t peer_addrlen;
+ 	struct sockaddr *peer_addr;

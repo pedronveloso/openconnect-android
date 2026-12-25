@@ -56,6 +56,7 @@ interface HomeActions {
     fun openDirect(uuid: String)
     fun openLog()
     fun openTraffic()
+    fun openTrackers()
     fun openSettings()
     fun openAbout()
     fun openLink(url: String)
@@ -150,6 +151,15 @@ fun HomeScreen(state: HomeUiState, actions: HomeActions, modifier: Modifier = Mo
                     text = stringResource(R.string.run_speed_test),
                     onClick = { actions.openLink("https://speed.cloudflare.com/") },
                 )
+            }
+            if (login == null) {
+                SectionCard {
+                    NavigationRow(
+                        title = stringResource(R.string.trackers_title),
+                        icon = R.drawable.ic_shield,
+                        onClick = actions::openTrackers,
+                    )
+                }
             }
             if (state.connected && login == null) {
                 SectionCard {
@@ -250,6 +260,7 @@ private object NoActions : HomeActions {
     override fun openDirect(uuid: String) = Unit
     override fun openLog() = Unit
     override fun openTraffic() = Unit
+    override fun openTrackers() = Unit
     override fun openSettings() = Unit
     override fun openAbout() = Unit
     override fun openLink(url: String) = Unit

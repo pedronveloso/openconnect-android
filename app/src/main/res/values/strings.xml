@@ -114,7 +114,7 @@
     <string name="status_no_profile">Add a profile to get started</string>
     <string name="status_connecting">Connecting…</string>
     <string name="status_connected">Connected</string>
-    <string name="status_profile_step">%1$s · %2$s</string>
+    <string name="two_details">%1$s · %2$s</string>
     <string name="traffic_by_app">Traffic by app</string>
     <string name="traffic_session">This VPN session</string>
     <string name="traffic_vpn_seen">VPN seen</string>
@@ -233,7 +233,7 @@
         <item quantity="one">%d site added.</item>
         <item quantity="other">%d sites added.</item>
     </plurals>
-    <string name="direct_remove_button">Remove</string>
+    <string name="remove">Remove</string>
     <string name="direct_remove_title">Remove %1$s?</string>
     <string name="direct_remove_body">It stops going direct, and its addresses are forgotten.</string>
     <string name="direct_site_switch">Send %1$s direct</string>
@@ -311,4 +311,30 @@
     <string name="about_libraries">Libraries and sources</string>
     <string name="about_warranty">This is free software with ABSOLUTELY NO WARRANTY. For details see the COPYING file in the source distribution.</string>
     <string name="apps_back_to_top">Back to top</string>
+
+    <!-- Tracker blocking -->
+    <string name="trackers_title">Tracker blocking</string>
+    <string name="trackers_switch">Block trackers</string>
+    <string name="trackers_switch_summary">While the VPN is connected, for apps that use it</string>
+    <string name="trackers_private_dns">Private DNS is set to a server name, so lookups bypass the filter. Set Private DNS to Automatic or Off in Android’s network settings.</string>
+    <string name="trackers_blocked_title">Blocked lookups</string>
+    <string name="trackers_reset">Reset counts</string>
+    <string name="trackers_by_app">By app</string>
+    <string name="trackers_unknown_app">Unknown app</string>
+    <string name="trackers_recent">Recently blocked</string>
+    <string name="trackers_allow">Allow</string>
+    <string name="trackers_rules">Your rules</string>
+    <string name="trackers_add_allowed">Always allow a domain</string>
+    <string name="trackers_add_blocked">Always block a domain</string>
+    <string name="trackers_always_allowed">Always allowed</string>
+    <string name="trackers_always_blocked">Always blocked</string>
+    <string name="trackers_domain">Domain</string>
+    <string name="trackers_list">DuckDuckGo app tracker list</string>
+    <string name="trackers_list_domains">Tracker domains: %1$d</string>
+    <string name="trackers_list_bundled">Built into the app, from %1$s</string>
+    <string name="trackers_list_downloaded">Downloaded, from %1$s</string>
+    <string name="trackers_update">Update list</string>
+    <string name="trackers_updating">Updating…</string>
+    <string name="trackers_updated">Updated</string>
+    <string name="trackers_update_failed">Not updated: %1$s</string>
 </resources>
