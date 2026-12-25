@@ -392,7 +392,7 @@ private fun SiteItem(
                     TextButton(
                         onClick = { confirming = true },
                         modifier = Modifier.align(Alignment.CenterHorizontally),
-                    ) { Text(stringResource(R.string.direct_remove_button), color = MaterialTheme.colorScheme.error) }
+                    ) { Text(stringResource(R.string.remove), color = MaterialTheme.colorScheme.error) }
                 }
             }
         },
@@ -413,7 +413,7 @@ private fun SiteItem(
                 TextButton(onClick = {
                     confirming = false
                     onRemove()
-                }) { Text(stringResource(R.string.direct_remove_button), color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(R.string.remove), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.cancel)) } },
         )

@@ -1,5 +1,6 @@
 package net.openconnect_vpn.android.data.trackers
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
@@ -105,12 +106,12 @@ class TrackerStore private constructor(private val context: Context) {
         if (fetched.domainCount < MIN_DOMAINS) throw IOException("The list is too short")
         val temporary = File(context.filesDir, "tracker-list.tmp")
         temporary.writeText(text)
-        use(temporary, fetched)
+        replaceList(temporary, fetched)
     }
 
     /* Under the same lock as currentList(), which might otherwise put back the list it was reading. */
     @Synchronized
-    private fun use(downloaded: File, fetched: TrackerList) {
+    private fun replaceList(downloaded: File, fetched: TrackerList) {
         if (!downloaded.renameTo(listFile)) throw IOException("The list cannot be saved")
         list = fetched
     }
@@ -233,6 +234,8 @@ class TrackerStore private constructor(private val context: Context) {
         private const val MIN_DOMAINS = 100
         private const val WRITE_DELAY_S = 5L
 
+        // holds the application context only
+        @SuppressLint("StaticFieldLeak")
         @Volatile
         private var instance: TrackerStore? = null
 
