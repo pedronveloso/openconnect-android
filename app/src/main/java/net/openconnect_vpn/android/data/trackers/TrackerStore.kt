@@ -1,5 +1,6 @@
 package net.openconnect_vpn.android.data.trackers
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
@@ -109,7 +110,8 @@ class TrackerStore private constructor(private val context: Context) {
         list = fetched
     }
 
-    /** The blocker of one connection. */
+    /** The blocker of one connection. Named for Java, which would otherwise see a mangled internal name. */
+    @JvmName("blocker")
     internal fun blocker(): TrackerBlocker {
         val connectivity = context.getSystemService(ConnectivityManager::class.java)
         val owners = ConcurrentHashMap<Int, LookupOwner>()
@@ -226,6 +228,8 @@ class TrackerStore private constructor(private val context: Context) {
         private const val MIN_DOMAINS = 100
         private const val WRITE_DELAY_S = 5L
 
+        // holds the application context only
+        @SuppressLint("StaticFieldLeak")
         @Volatile
         private var instance: TrackerStore? = null
 

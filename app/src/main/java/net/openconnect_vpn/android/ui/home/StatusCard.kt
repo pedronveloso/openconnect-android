@@ -128,7 +128,7 @@ private fun ColumnScope.Connecting(state: ConnectionUiState.Connecting, onCancel
         text = stringResource(R.string.status_connecting),
         icon = R.drawable.ic_sync,
         tint = MaterialTheme.colorScheme.primary,
-        supportingText = stringResource(R.string.status_profile_step, state.profileName, state.step),
+        supportingText = stringResource(R.string.two_details, state.profileName, state.step),
     )
     LinearProgressIndicator(Modifier.fillMaxWidth())
     OutlinedButton(
@@ -222,7 +222,7 @@ private fun ColumnScope.Failed(state: ConnectionUiState.Failed, onRetry: () -> U
         text = stringResource(R.string.error_connection_failed),
         icon = R.drawable.ic_error,
         tint = MaterialTheme.colorScheme.error,
-        supportingText = stringResource(R.string.status_profile_step, state.profileName, state.reason),
+        supportingText = stringResource(R.string.two_details, state.profileName, state.reason),
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = onRetry, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.retry)) }

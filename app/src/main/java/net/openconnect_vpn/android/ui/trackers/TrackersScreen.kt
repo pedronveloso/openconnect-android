@@ -130,7 +130,7 @@ private fun Recent(recent: ImmutableList<RecentBlock>, onAllow: (String) -> Unit
             InfoRow(
                 title = lookup.domain,
                 supportingText = stringResource(
-                    R.string.trackers_recent_detail,
+                    R.string.two_details,
                     lookup.label ?: stringResource(R.string.trackers_unknown_app),
                     DateUtils.formatDateTime(context, lookup.time, DateUtils.FORMAT_SHOW_TIME),
                 ),
@@ -173,11 +173,11 @@ private fun InfoRow(
     title: String,
     modifier: Modifier = Modifier,
     supportingText: String? = null,
-    trailing: @Composable (() -> Unit)? = null,
+    content: @Composable (() -> Unit)? = null,
 ) {
     ListItem(
         supportingContent = supportingText?.let { { Text(it) } },
-        trailingContent = trailing,
+        trailingContent = content,
         colors = rowColors(),
         contentPadding = RowContentPadding,
         modifier = modifier,
@@ -187,7 +187,7 @@ private fun InfoRow(
 @Composable
 private fun Rule(domain: String, kind: Int, onRemove: (String) -> Unit, modifier: Modifier = Modifier) {
     InfoRow(title = domain, modifier = modifier, supportingText = stringResource(kind)) {
-        TextButton(onClick = { onRemove(domain) }) { Text(stringResource(R.string.trackers_remove)) }
+        TextButton(onClick = { onRemove(domain) }) { Text(stringResource(R.string.remove)) }
     }
 }
 
