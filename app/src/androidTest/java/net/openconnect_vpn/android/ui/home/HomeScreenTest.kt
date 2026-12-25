@@ -42,6 +42,7 @@ class HomeScreenTest {
         override fun openApps(uuid: String) { calls += "apps $uuid" }
         override fun openDirect(uuid: String) { calls += "direct $uuid" }
         override fun openTraffic() { calls += "traffic" }
+        override fun openTrackers() = Unit
         override fun openLog() { calls += "log" }
         override fun openSettings() { calls += "settings" }
         override fun openAbout() { calls += "about" }

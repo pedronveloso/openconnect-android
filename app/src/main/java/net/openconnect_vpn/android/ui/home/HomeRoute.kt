@@ -23,6 +23,7 @@ fun HomeRoute(
     onOpenDirect: (uuid: String) -> Unit,
     onOpenLog: () -> Unit,
     onOpenTraffic: () -> Unit,
+    onOpenTrackers: () -> Unit,
     onEditProfile: (uuid: String) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit,
@@ -47,7 +48,7 @@ fun HomeRoute(
     val profiles = viewModel.profiles
     val latest = viewModel.state
     val actions = remember(
-        vpn, profiles, latest, connectProfile, onOpenApps, onOpenDirect, onOpenLog, onOpenTraffic, onEditProfile, onOpenSettings, onOpenAbout, onOpenLink,
+        vpn, profiles, latest, connectProfile, onOpenApps, onOpenDirect, onOpenLog, onOpenTraffic, onOpenTrackers, onEditProfile, onOpenSettings, onOpenAbout, onOpenLink,
     ) {
         object : HomeActions {
             override fun connect(uuid: String) {
@@ -75,6 +76,8 @@ fun HomeRoute(
             override fun openLog() = onOpenLog()
 
             override fun openTraffic() = onOpenTraffic()
+
+            override fun openTrackers() = onOpenTrackers()
 
             override fun openSettings() = onOpenSettings()
 
