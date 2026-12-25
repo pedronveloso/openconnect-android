@@ -24,7 +24,9 @@
 
 package net.openconnect_vpn.android.core;
 
+import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import java.io.BufferedWriter;
 import java.io.File;
@@ -33,6 +35,7 @@ import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.net.InetAddress;
+import java.nio.ByteBuffer;
 import java.security.MessageDigest;
 import java.text.DateFormat;
 import java.util.ArrayList;
@@ -41,9 +44,10 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
-import java.util.regex.Matcher;
+import java.util.function.Consumer;
 import java.util.function.ToIntBiFunction;
 import java.util.function.ToIntFunction;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import android.content.Context;
@@ -57,6 +61,7 @@ import android.preference.PreferenceManager;
 import android.util.Base64;
 
 import org.infradead.libopenconnect.LibOpenConnect;
+import org.infradead.libopenconnect.LibOpenConnect.VPNStats;
 
 import net.openconnect_vpn.android.AuthFormHandler;
 import net.openconnect_vpn.android.R;
@@ -67,6 +72,8 @@ import net.openconnect_vpn.android.data.DirectRoutes;
 import net.openconnect_vpn.android.data.DirectSites;
 import net.openconnect_vpn.android.data.ResolvedSite;
 import net.openconnect_vpn.android.data.TwoStepLogin;
+import net.openconnect_vpn.android.data.TunnelTrafficSession;
+import net.openconnect_vpn.android.data.TunnelTrafficSnapshot;
 import net.openconnect_vpn.android.data.ServerSession;
 
 public class OpenConnectManagementThread implements Runnable, OpenVPNManagement {
@@ -89,6 +96,7 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 	private String mFilesDir;
 	private String mCacheDir;
 	private final ServerSession mServer;
+	private final TunnelTrafficSession traffic;
 
 	private LibOpenConnect mOC;
 	private boolean mAuthgroupSet = false;
@@ -113,6 +121,7 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 		mOpenVPNService = openVpnService;
 		mPrefs = mProfile.mPrefs;
 		mServer = server;
+		traffic = TunnelTrafficSession.create(context);
 		mAppPrefs = PreferenceManager.getDefaultSharedPreferences(mContext);
 	}
 
@@ -270,23 +279,29 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 
 	private static final class AndroidOC extends LibOpenConnect {
 		private final OpenVpnService service;
+		private final TunnelTrafficSession traffic;
 		private final ToIntBiFunction<LibOpenConnect, String> validatePeerCert;
 		private final ToIntFunction<AuthForm> processAuthForm;
+		private final Consumer<VPNStats> onStats;
 
 		AndroidOC(OpenVpnService service, ToIntBiFunction<LibOpenConnect, String> validatePeerCert,
-				ToIntFunction<AuthForm> processAuthForm) {
+				ToIntFunction<AuthForm> processAuthForm, TunnelTrafficSession traffic, Consumer<VPNStats> onStats) {
 			super();
 			this.service = service;
 			this.validatePeerCert = validatePeerCert;
 			this.processAuthForm = processAuthForm;
+			this.traffic = traffic;
+			this.onStats = onStats;
 		}
 
 		AndroidOC(String userAgent, OpenVpnService service, ToIntBiFunction<LibOpenConnect, String> validatePeerCert,
-				ToIntFunction<AuthForm> processAuthForm) {
+				ToIntFunction<AuthForm> processAuthForm, TunnelTrafficSession traffic, Consumer<VPNStats> onStats) {
 			super(userAgent);
 			this.service = service;
 			this.validatePeerCert = validatePeerCert;
 			this.processAuthForm = processAuthForm;
+			this.traffic = traffic;
+			this.onStats = onStats;
 		}
 
 		@Override
@@ -317,9 +332,14 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 			}
 		}
 
+		@Keep // Called by the native OpenConnect mainloop.
+		private void onTunnelTraffic(ByteBuffer records, int count) {
+			traffic.accept(records, count);
+		}
+
 		@Override
 		public void onStatsUpdate(VPNStats stats) {
-			service.setStats(stats);
+			onStats.accept(stats);
 		}
 	}
 
@@ -327,8 +347,12 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 	public void run() {
 		logStats();
 
-		if (!runVPN()) {
-			log("VPN terminated with errors");
+		try {
+			if (!runVPN()) {
+				log("VPN terminated with errors");
+			}
+		} finally {
+			traffic.close();
 		}
 		setState(STATE_DISCONNECTED);
 
@@ -338,11 +362,16 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 		}
 		UserDialog.clearDeferredPrefs();
 
-		mOpenVPNService.threadDone();
+		mOpenVPNService.threadDone(this);
+	}
+
+	@Nullable
+	TunnelTrafficSnapshot getTunnelTraffic() {
+		return traffic.snapshot();
 	}
 
 	private synchronized void setState(int state) {
-		mOpenVPNService.setConnectionState(state);
+		mOpenVPNService.setConnectionState(this, state);
 	}
 
 	/* if the wrapper script starts with "#!/path/to/nonexistent/file", use /system/bin/sh instead */
@@ -865,11 +894,12 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 			? getStringPref("reported_user_agent") : null;
 
 		setState(STATE_CONNECTING);
+		Consumer<VPNStats> onStats = stats -> mOpenVPNService.setStats(this, stats);
 		synchronized (mMainloopLock) {
 			if (userAgent != null)
-				mOC = new AndroidOC(userAgent, mOpenVPNService, this::validatePeerCert, this::processAuthForm);
+				mOC = new AndroidOC(userAgent, mOpenVPNService, this::validatePeerCert, this::processAuthForm, traffic, onStats);
 			else
-				mOC = new AndroidOC(mOpenVPNService, this::validatePeerCert, this::processAuthForm);
+				mOC = new AndroidOC(mOpenVPNService, this::validatePeerCert, this::processAuthForm, traffic, onStats);
 		}
 
 		if (setPreferences() == false) {
@@ -997,6 +1027,7 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 			}
 			return null;
 		}
+		traffic.tunnelChanged();
 		return pfd;
 	}
 
@@ -1104,7 +1135,7 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 		if (noStats) {
 			// Generate fake callback to the activity that requested stats, so it
 			// isn't waiting forever for a nonexistent event
-			mOpenVPNService.setStats(null);
+			mOpenVPNService.setStats(this, null);
 		}
 	}
 

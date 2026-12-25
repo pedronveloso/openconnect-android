@@ -77,6 +77,16 @@ set_build_env = PATH=$(call get_toolchain,$(1))/bin:$$PATH \
 .PHONY: install
 install: $(INSTALL_ARCH_TARGETS) $(INSTALL_JAR_TARGETS)
 
+HOSTCC ?= cc
+
+.PHONY: test
+test:
+	@set -eu; \
+	binary=$$(mktemp); \
+	trap 'rm -f "$$binary"' EXIT; \
+	$(HOSTCC) -std=c11 -Wall -Wextra -Werror tests/tunnel-traffic-test.c -o "$$binary"; \
+	"$$binary"
+
 .PHONY: clean
 clean:
 	rm -rf $(ARCH_LIST) $(JAR_LIST) $(PKG_LIST)
@@ -134,10 +144,12 @@ $(ARCH_STOKEN_TARGETS) : %/libstoken.so : %/sysroot stoken/configure
 		DESTDIR=$(TOPDIR)/$*/out
 	cp -L $*/out/lib/libstoken.so $*/
 
-$(ARCH_OC_TARGETS) : %/libopenconnect.so :
+$(ARCH_OC_TARGETS) : %/libopenconnect.so : tunnel-traffic.patch tunnel-traffic.h
 	rm -rf $*/openconnect
 	mkdir -p $*/openconnect
 	cp -a openconnect $*/
+	patch -d $*/openconnect -p1 < tunnel-traffic.patch
+	cp tunnel-traffic.h $*/openconnect/
 	# point the download mirrors at the release series used above
 	sed -i -e 's|sources/libxml2/2\.[0-9]*$$|sources/libxml2/2.15|' \
 		-e 's|gcrypt/gnutls/v3\.[0-9]*$$|gcrypt/gnutls/v3.8|' \

@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -22,6 +23,7 @@ import net.openconnect_vpn.android.data.ProfileServer
 import net.openconnect_vpn.android.data.Prompt
 import net.openconnect_vpn.android.ui.theme.AppTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -39,6 +41,7 @@ class HomeScreenTest {
         override fun deleteProfile(uuid: String) { calls += "delete $uuid" }
         override fun openApps(uuid: String) { calls += "apps $uuid" }
         override fun openDirect(uuid: String) { calls += "direct $uuid" }
+        override fun openTraffic() { calls += "traffic" }
         override fun openLog() { calls += "log" }
         override fun openSettings() { calls += "settings" }
         override fun openAbout() { calls += "about" }
@@ -104,6 +107,19 @@ class HomeScreenTest {
     fun networkChecksAreReachableWithProfiles() {
         show(HomeUiState(ConnectionUiState.Disconnected("Work"), profiles, "a"), Modifier.height(300.dp))
         checkNetworkLinks()
+        compose.onNodeWithText("Traffic by app").assertDoesNotExist()
+    }
+
+    @Test
+    fun appTrafficOpensFromBelowNetworkChecksWhenConnected() {
+        val connected = ConnectionUiState.Connected("Work", "00:10", "1 KB", "1 KB", "0 bit/s", "0 bit/s", "vpn", "10.0.0.2")
+        show(HomeUiState(connected, profiles, "a", connected = true, busy = true))
+
+        val traffic = compose.onNodeWithText("Traffic by app").performScrollTo()
+        val speedTest = compose.onNodeWithText("Run speed test")
+        assertTrue(traffic.getUnclippedBoundsInRoot().top > speedTest.getUnclippedBoundsInRoot().bottom)
+        traffic.assertIsDisplayed().performClick()
+        assertEquals(listOf("traffic"), calls)
     }
 
     @Test

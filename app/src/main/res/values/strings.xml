@@ -115,6 +115,20 @@
     <string name="status_connecting">Connecting…</string>
     <string name="status_connected">Connected</string>
     <string name="status_profile_step">%1$s · %2$s</string>
+    <string name="traffic_by_app">Traffic by app</string>
+    <string name="traffic_session">This VPN session</string>
+    <string name="traffic_vpn_seen">VPN seen</string>
+    <string name="traffic_unattributed">Unattributed</string>
+    <string name="traffic_unattributed_detail">VPN traffic Android couldn’t match to an app.</string>
+    <string name="traffic_empty">No VPN traffic yet</string>
+    <string name="traffic_disconnected">VPN disconnected</string>
+    <string name="traffic_unavailable">Per-app traffic is unavailable</string>
+    <string name="traffic_received">Received</string>
+    <string name="traffic_sent">Sent</string>
+    <string name="traffic_shared_apps">Shared apps (UID %1$d)</string>
+    <string name="traffic_root_uid">Root UID (0)</string>
+    <string name="traffic_root_uid_detail">No app package was reported for this traffic.</string>
+    <string name="traffic_unknown_app">App UID %1$d</string>
     <string name="downloaded">Downloaded</string>
     <string name="uploaded">Uploaded</string>
 
