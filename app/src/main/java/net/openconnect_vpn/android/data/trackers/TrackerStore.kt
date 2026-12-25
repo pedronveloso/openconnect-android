@@ -66,7 +66,7 @@ class TrackerStore private constructor(private val context: Context) {
     }
 
     /** Slow the first time: call off the main thread. */
-    fun listInfo(): TrackerListInfo? = list()?.let { TrackerListInfo(it.domainCount, it.version, listFile.exists()) }
+    fun listInfo(): TrackerListInfo? = currentList()?.let { TrackerListInfo(it.domainCount, it.version, listFile.exists()) }
 
     /**
      * Fetches the current list from DuckDuckGo and uses it from now on. The one in use stays if this fails.
@@ -114,10 +114,10 @@ class TrackerStore private constructor(private val context: Context) {
         val connectivity = context.getSystemService(ConnectivityManager::class.java)
         val owners = ConcurrentHashMap<Int, LookupOwner>()
         // read it now rather than at the first lookup of the connection
-        writer.execute { list() }
+        writer.execute { currentList() }
         return TrackerBlocker(
             settings = { settings.value },
-            list = ::list,
+            list = ::currentList,
             owner = { headers ->
                 val uid = try {
                     connectivity?.getConnectionOwnerUid(headers.protocol, headers.source, headers.destination)
@@ -145,7 +145,7 @@ class TrackerStore private constructor(private val context: Context) {
     }
 
     @Synchronized
-    private fun list(): TrackerList? {
+    private fun currentList(): TrackerList? {
         list?.let { return it }
         if (listFile.exists()) {
             try {
