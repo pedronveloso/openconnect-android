@@ -374,21 +374,22 @@ public class OpenVpnService extends VpnService {
 
 		killVPNThread(true);
 		lastError = null;
+		sessionServer = ProfileServers.session(profile.mPrefs);
+		OpenConnectManagementThread session =
+				new OpenConnectManagementThread(getApplicationContext(), profile, this, sessionServer);
 		synchronized (this) {
 			mStats = new VPNStats();
+			// The previous thread can still be winding down after the bounded join.
+			mStartId = startId;
+			mConnectionState = OpenConnectManagementThread.STATE_CONNECTING;
+			mVPN = session;
 		}
 
-		// stopSelfResult(most_recent_startId) will kill the service
-		// stopSelfResult(previous_startId) will not
-		mStartId = startId;
-
-		sessionServer = ProfileServers.session(profile.mPrefs);
-		mVPN = new OpenConnectManagementThread(getApplicationContext(), profile, this, sessionServer);
-		mVPNThread = new Thread(mVPN, "OpenVPNManagementThread");
+		mVPNThread = new Thread(session, "OpenVPNManagementThread");
 		mVPNThread.start();
 
 		unregisterReceivers();
-		registerDeviceStateReceiver(mVPN);
+		registerDeviceStateReceiver(session);
 
 		ProfileManager.setConnectedVpnProfile(profile);
 
@@ -594,7 +595,8 @@ public class OpenVpnService extends VpnService {
 		return ret;
 	}
 
-	public synchronized void threadDone() {
+	synchronized void threadDone(OpenConnectManagementThread session) {
+		if (mVPN != session) return;
 		final int startId = mStartId;
 
 		Log.i(TAG, "VPN thread has terminated");
@@ -608,7 +610,8 @@ public class OpenVpnService extends VpnService {
 		});
 	}
 
-	public synchronized void setConnectionState(int state) {
+	synchronized void setConnectionState(OpenConnectManagementThread session, int state) {
+		if (mVPN != session) return;
 		if (state == OpenConnectManagementThread.STATE_CONNECTED &&
 				mConnectionState != OpenConnectManagementThread.STATE_CONNECTED) {
 			startTime = new Date();
@@ -628,12 +631,14 @@ public class OpenVpnService extends VpnService {
 	}
 
 	public void requestStats() {
-		if (mVPN != null) {
-			mVPN.requestStats();
+		OpenConnectManagementThread session = mVPN;
+		if (session != null) {
+			session.requestStats();
 		}
 	}
 
-	public synchronized void setStats(@Nullable VPNStats stats) {
+	synchronized void setStats(OpenConnectManagementThread session, @Nullable VPNStats stats) {
+		if (mVPN != session) return;
 		if (stats != null) {
 			mStats = stats;
 		}

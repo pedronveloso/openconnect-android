@@ -65,8 +65,9 @@ permission when you first connect.
 
 ## Testing
 
-GitHub Actions runs Android and Compose lint, JVM tests, and a debug build on
-pull requests and pushes to `main`. Lint warnings fail CI.
+GitHub Actions runs the native traffic parser test, Android and Compose lint,
+JVM tests, and a debug build on pull requests and pushes to `main`.
+Lint warnings fail CI.
 
 Set the `OPENCODE_API_KEY` repository secret to enable advisory OpenCode
 comments on ready pull requests from trusted branches in this repository. The
@@ -74,6 +75,7 @@ review sends the PR diff and relevant source context to OpenCode's model
 provider.
 
 ```sh
+make -C external test
 ./gradlew testDebugUnitTest lint
 ./gradlew connectedDebugAndroidTest
 ```
@@ -84,6 +86,16 @@ profiles.
 For a server to connect to, `misc/test-server/run.sh` starts a throwaway `ocserv`
 in Docker. From the emulator its address is `10.0.2.2:4443`, with login `tester`
 and password `test-pass`. `misc/test-server/run.sh stop` removes it.
+
+The live VPN traffic tests need the test server and a disposable emulator
+started with `-read-only`. Use the emulator serial shown by `adb devices`.
+
+```sh
+./misc/test-server/test-traffic.sh emulator-5580
+```
+
+These tests exercise login retries, session resets, and applying a split-tunnel
+change while traffic is being counted.
 
 ## Backups
 

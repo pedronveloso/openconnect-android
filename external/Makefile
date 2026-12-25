@@ -77,6 +77,16 @@ set_build_env = PATH=$(call get_toolchain,$(1))/bin:$$PATH \
 .PHONY: install
 install: $(INSTALL_ARCH_TARGETS) $(INSTALL_JAR_TARGETS)
 
+HOSTCC ?= cc
+
+.PHONY: test
+test:
+	@set -eu; \
+	binary=$$(mktemp); \
+	trap 'rm -f "$$binary"' EXIT; \
+	$(HOSTCC) -std=c11 -Wall -Wextra -Werror tests/tunnel-traffic-test.c -o "$$binary"; \
+	"$$binary"
+
 .PHONY: clean
 clean:
 	rm -rf $(ARCH_LIST) $(JAR_LIST) $(PKG_LIST)

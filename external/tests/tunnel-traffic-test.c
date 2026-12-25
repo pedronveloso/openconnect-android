@@ -1,7 +1,8 @@
-/* cc -std=c11 -Wall -Wextra -Werror external/tests/tunnel-traffic-test.c -o /tmp/tunnel-traffic-test */
 #include "../tunnel-traffic.h"
 
 #include <assert.h>
+
+_Static_assert(TRAFFIC_RECORD_SIZE == 44, "Android expects 44-byte traffic records");
 
 static void ipv4_tcp(void)
 {
