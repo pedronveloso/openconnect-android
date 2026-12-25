@@ -104,7 +104,8 @@ class TrackerStore private constructor(private val context: Context) {
         }
         // an empty or cut down list would silently turn blocking off
         if (fetched.domainCount < MIN_DOMAINS) throw IOException("The list is too short")
-        val temporary = File(context.filesDir, "tracker-list.tmp")
+        // a file of its own: the screen can be left and opened again while an update runs
+        val temporary = File.createTempFile("tracker-list", ".tmp", context.filesDir)
         temporary.writeText(text)
         replaceList(temporary, fetched)
     }

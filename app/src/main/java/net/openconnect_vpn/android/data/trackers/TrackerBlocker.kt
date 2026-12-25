@@ -8,7 +8,7 @@ data class TrackerSettings(
     val enabled: Boolean = false,
     /** Domains never blocked, with their subdomains. */
     val allowed: Set<String> = emptySet(),
-    /** Domains always blocked, with their subdomains. */
+    /** Domains blocked for every app, with their subdomains. */
     val blocked: Set<String> = emptySet(),
 )
 
@@ -66,8 +66,8 @@ internal class TrackerBlocker(
         if (!userBlocked && tracker == null) return null
 
         val app = owner(question.headers)
-        if (app?.exempt == true) return null
-        if (app != null && tracker?.allows(name, app.packages) == true) return null
+        // the rules against breakage are for the list: what the user blocks is blocked for every app
+        if (!userBlocked && app != null && (app.exempt || tracker?.allows(name, app.packages) == true)) return null
         record(BlockedLookup(clock(), app?.packages?.firstOrNull().orEmpty(), name))
         return DnsPackets.blockedReply(packet, question)
     }

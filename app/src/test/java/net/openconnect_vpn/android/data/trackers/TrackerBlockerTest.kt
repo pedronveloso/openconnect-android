@@ -78,6 +78,8 @@ class TrackerBlockerTest {
         settings = settings.copy(allowed = setOf("tracker.com"), blocked = setOf("example.org"))
         assertNull(blocker.handle(query("ads.tracker.com"), outgoing = true))
         assertNotNull(blocker.handle(query("www.example.org"), outgoing = true))
+        owner = LookupOwner(listOf("com.android.something"), exempt = true)
+        assertNotNull(blocker.handle(query("example.org"), outgoing = true))
     }
 
     @Test
