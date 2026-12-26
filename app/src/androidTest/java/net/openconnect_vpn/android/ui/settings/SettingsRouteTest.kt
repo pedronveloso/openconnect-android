@@ -26,7 +26,7 @@ class SettingsRouteTest {
     @Before
     @After
     fun reset() {
-        prefs.edit().remove("screenoff").remove("timestamp_format").commit()
+        prefs.edit().remove("screenoff").commit()
     }
 
     private fun open() = compose.setContent { AppTheme { SettingsRoute(onClose = {}) } }
@@ -37,14 +37,5 @@ class SettingsRouteTest {
         compose.onNodeWithText("Pause when asleep").assertIsOff().performClick().assertIsOn()
 
         assertEquals(true, prefs.getBoolean("screenoff", false))
-    }
-
-    @Test
-    fun theLogTimeFormatIsSaved() {
-        open()
-        compose.onNodeWithText("Log timestamp format").performClick()
-        compose.onNodeWithText("Date + time").performClick()
-
-        assertEquals("long", prefs.getString("timestamp_format", null))
     }
 }

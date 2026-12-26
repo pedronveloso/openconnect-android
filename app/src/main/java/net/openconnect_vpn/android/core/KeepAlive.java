@@ -35,7 +35,7 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.PowerManager;
-import android.util.Log;
+import timber.log.Timber;
 
 import java.io.IOException;
 import java.net.DatagramSocket;
@@ -110,7 +110,7 @@ public class KeepAlive extends BroadcastReceiver {
 			sock = new DatagramSocket();
 			sock.connect(InetAddress.getByName(mDNSServer), 53);
 		} catch (Exception e) {
-			Log.e(TAG, "KeepAlive: unexpected socket exception", e);
+			Timber.tag(TAG).e(e, "KeepAlive: unexpected socket exception");
 			return null;
 		}
 		return sock;
@@ -138,7 +138,7 @@ public class KeepAlive extends BroadcastReceiver {
 		try {
 			sock.send(new DatagramPacket(q, q.length));
 		} catch (IOException e) {
-			Log.w(TAG, "KeepAlive: error sending DNS request", e);
+			Timber.tag(TAG).w(e, "KeepAlive: error sending DNS request");
 			return false;
 		}
 
@@ -152,7 +152,7 @@ public class KeepAlive extends BroadcastReceiver {
 			}
 			gotResponse = true;
 			if (data[0] == transID[0] && data[1] == transID[1]) {
-				Log.d(TAG, "KeepAlive: good reply from server");
+				Timber.tag(TAG).d("KeepAlive: good reply from server");
 				return true;
 			}
 			// lower timeout and see if there are any more packets waiting
@@ -160,9 +160,9 @@ public class KeepAlive extends BroadcastReceiver {
 		}
 
 		if (gotResponse) {
-			Log.w(TAG, "KeepAlive: got reply with bad transaction ID");
+			Timber.tag(TAG).w("KeepAlive: got reply with bad transaction ID");
 		} else {
-			Log.i(TAG, "KeepAlive: no reply was received");
+			Timber.tag(TAG).i("KeepAlive: no reply was received");
 		}
 		return false;
 	}

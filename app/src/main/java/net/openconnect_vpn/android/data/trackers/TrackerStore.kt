@@ -6,7 +6,7 @@ import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
 import android.net.ConnectivityManager
 import android.os.Process
-import android.util.Log
+import timber.log.Timber
 import androidx.core.content.edit
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -160,19 +160,19 @@ class TrackerStore private constructor(private val context: Context) {
             try {
                 return parse(listFile.readText()).also { list = it }
             } catch (e: IOException) {
-                Log.w(TAG, "Cannot read the downloaded list", e)
+                Timber.tag(TAG).w(e, "Cannot read the downloaded list")
             } catch (e: JSONException) {
-                Log.w(TAG, "Cannot read the downloaded list", e)
+                Timber.tag(TAG).w(e, "Cannot read the downloaded list")
             }
             listFile.delete()
         }
         return try {
             parse(asset("android-tds.json")).also { list = it }
         } catch (e: IOException) {
-            Log.e(TAG, "Cannot read the bundled list", e)
+            Timber.tag(TAG).e(e, "Cannot read the bundled list")
             null
         } catch (e: JSONException) {
-            Log.e(TAG, "Cannot read the bundled list", e)
+            Timber.tag(TAG).e(e, "Cannot read the bundled list")
             null
         }
     }
@@ -198,9 +198,9 @@ class TrackerStore private constructor(private val context: Context) {
         try {
             val temporary = File(context.filesDir, "tracker-counts.tmp")
             temporary.writeText(TrackerStats.format(stats.snapshot()))
-            if (!temporary.renameTo(countsFile)) Log.w(TAG, "Cannot save the tracker counts")
+            if (!temporary.renameTo(countsFile)) Timber.tag(TAG).w("Cannot save the tracker counts")
         } catch (e: IOException) {
-            Log.w(TAG, "Cannot save the tracker counts", e)
+            Timber.tag(TAG).w(e, "Cannot save the tracker counts")
         }
     }
 

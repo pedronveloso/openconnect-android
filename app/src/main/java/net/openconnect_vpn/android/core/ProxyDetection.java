@@ -34,10 +34,13 @@ import java.net.URISyntaxException;
 import java.net.URL;
 import java.util.List;
 
-import net.openconnect_vpn.android.R;
+import timber.log.Timber;
+
 import net.openconnect_vpn.android.VpnProfile;
 
 public class ProxyDetection {
+	private static final String TAG = "OpenConnect";
+
 	static SocketAddress detectProxy(VpnProfile vp) {
 		// Construct a new url with https as protocol
 		try {
@@ -52,9 +55,9 @@ public class ProxyDetection {
 			}
 			
 		} catch (MalformedURLException e) {
-			OpenVPN.logError(R.string.getproxy_error,e.getLocalizedMessage());
+			Timber.tag(TAG).e(e, "could not detect the proxy");
 		} catch (URISyntaxException e) {
-			OpenVPN.logError(R.string.getproxy_error,e.getLocalizedMessage());
+			Timber.tag(TAG).e(e, "could not detect the proxy");
 		}
 		return null;
 	}

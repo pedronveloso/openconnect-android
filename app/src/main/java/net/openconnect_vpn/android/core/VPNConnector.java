@@ -41,7 +41,7 @@ import android.content.ServiceConnection;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
-import android.util.Log;
+import timber.log.Timber;
 import net.openconnect_vpn.android.R;
 import net.openconnect_vpn.android.core.OpenVpnService.LocalBinder;
 
@@ -88,7 +88,7 @@ public final class VPNConnector {
 			@Override
 			public void onServiceDisconnected(ComponentName arg0) {
 				service = null;
-				Log.w(TAG, ownerName + " was forcibly unbound from OpenVpnService");
+				Timber.tag(TAG).w("%s was forcibly unbound from OpenVpnService", ownerName);
 			}
 		};
 

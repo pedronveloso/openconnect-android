@@ -31,7 +31,7 @@ import java.util.HashMap;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.util.Log;
+import timber.log.Timber;
 
 public abstract class UserDialog {
 	public static final String TAG = "OpenConnect";
@@ -149,21 +149,19 @@ public abstract class UserDialog {
 	// Render the dialog; called from the UI thread.  May not block.
 	public void onStart(@NonNull Context context) {
 		mDialogUp = true;
-		Log.d(TAG, "rendering user dialog");
+		Timber.tag(TAG).d("rendering user dialog");
 	}
 
 	// Dismiss a pending dialog, e.g. if the Activity is being torn down.  Called from the UI thread.
 	public void onStop(@NonNull Context context) {
 		mDialogUp = false;
-		Log.d(TAG, "tearing down user dialog");
+		Timber.tag(TAG).d("tearing down user dialog");
 	}
 
 	// See if the dialog can be safely skipped based on SharedPreferences.  Called from the background thread.
 	@Nullable
 	public Object earlyReturn() {
-		if (Log.isLoggable(TAG, Log.DEBUG)) {
-			Log.d(TAG, (mResult == null ? "not skipping" : "skipping") + " user dialog");
-		}
+		Timber.tag(TAG).d("%s user dialog", mResult == null ? "not skipping" : "skipping");
 		return mResult;
 	}
 }

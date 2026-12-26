@@ -3,7 +3,7 @@ package net.openconnect_vpn.android.ui.apps
 import android.app.Application
 import android.content.Context
 import android.net.Uri
-import android.util.Log
+import timber.log.Timber
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -127,10 +127,10 @@ class AppsViewModel(
                     getApplication<Application>().contentResolver.openInputStream(from)
                         ?.use { it.readText(MAX_FILE_BYTES) }
                 } catch (e: IOException) {
-                    Log.w(TAG, "could not read the app list", e)
+                    Timber.tag(TAG).w(e, "could not read the app list")
                     null
                 } catch (e: SecurityException) {
-                    Log.w(TAG, "could not read the app list", e)
+                    Timber.tag(TAG).w(e, "could not read the app list")
                     null
                 }
             }
@@ -156,10 +156,10 @@ class AppsViewModel(
                     getApplication<Application>().contentResolver.openOutputStream(to, "wt")
                         ?.use { it.write(AppListFile.format(selected).encodeToByteArray()) } != null
                 } catch (e: IOException) {
-                    Log.w(TAG, "could not write the app list", e)
+                    Timber.tag(TAG).w(e, "could not write the app list")
                     false
                 } catch (e: SecurityException) {
-                    Log.w(TAG, "could not write the app list", e)
+                    Timber.tag(TAG).w(e, "could not write the app list")
                     false
                 }
             }

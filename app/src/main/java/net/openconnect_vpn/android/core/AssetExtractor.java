@@ -45,7 +45,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 import android.content.Context;
-import android.util.Log;
+import timber.log.Timber;
 
 public class AssetExtractor {
 
@@ -129,12 +129,10 @@ public class AssetExtractor {
 
 					File file = new File(fname);
 					if ((flags & FL_FORCE) == 0 && file.exists() && crc32(file) == ze.getCrc()) {
-						Log.d(TAG, "AssetExtractor: skipping " + fname);
+						Timber.tag(TAG).d("AssetExtractor: skipping %s", fname);
 						continue;
 					}
-					if (Log.isLoggable(TAG, Log.INFO)) {
-						Log.i(TAG, "AssetExtractor: writing " + fname);
-					}
+					Timber.tag(TAG).i("AssetExtractor: writing %s", fname);
 					writeStream(zf.getInputStream(ze), file);
 					if ((flags & FL_NOEXEC) == 0) {
 						file.setExecutable(true);
@@ -143,7 +141,7 @@ public class AssetExtractor {
 			}
 			zf.close();
 		} catch (IOException e) {
-			Log.e(TAG, "AssetExtractor: caught exception", e);
+			Timber.tag(TAG).e(e, "AssetExtractor: caught exception");
 			return false;
 		}
 		return true;
@@ -176,7 +174,7 @@ public class AssetExtractor {
 	    	Reader reader = new BufferedReader(new InputStreamReader(in, "UTF-8"));
 			return readAndClose(reader);
 		} catch (IOException e) {
-			Log.e(TAG, "AssetExtractor: readString exception", e);
+			Timber.tag(TAG).e(e, "AssetExtractor: readString exception");
 		}
 		return null;
 	}
@@ -187,7 +185,7 @@ public class AssetExtractor {
 			BufferedReader reader = new BufferedReader(new FileReader(filename));
 			return readAndClose(reader);
 		} catch (IOException e) {
-			Log.e(TAG, "AssetExtractor: readString exception", e);
+			Timber.tag(TAG).e(e, "AssetExtractor: readString exception");
 		}
 		return null;
 	}
@@ -198,7 +196,7 @@ public class AssetExtractor {
 			BufferedReader reader = new BufferedReader(new InputStreamReader(stream));
 			return readAndClose(reader);
 		} catch (IOException e) {
-			Log.e(TAG, "AssetExtractor: readString exception", e);
+			Timber.tag(TAG).e(e, "AssetExtractor: readString exception");
 		}
 		return null;
 	}

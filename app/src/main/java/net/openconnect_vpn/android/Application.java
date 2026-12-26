@@ -24,24 +24,32 @@
 
 package net.openconnect_vpn.android;
 
-import android.content.pm.PackageManager;
+import androidx.annotation.NonNull;
+
+import com.pedronveloso.logviewer.TimberLogCapture;
+
+import java.io.File;
+
+import net.openconnect_vpn.android.logging.AppLog;
 import net.openconnect_vpn.android.core.ProfileManager;
-import net.openconnect_vpn.android.core.VPNLog;
 
 public class Application extends android.app.Application {
 
-	private boolean isPackageInstalled(String name) {
-		PackageManager pm = getPackageManager();
-		try {
-			pm.getPackageInfo(name, 0);
-			return true;
-		} catch (PackageManager.NameNotFoundException e) {
-			return false;
-		}
+	private TimberLogCapture mLogCapture;
+
+	/** What the log screen shows. */
+	@NonNull
+	public TimberLogCapture getLogCapture() {
+		return mLogCapture;
 	}
 
 	public void onCreate() {
 		super.onCreate();
+
+		// first, so that everything after it is captured
+		mLogCapture = AppLog.install(this);
+		// the log of older versions
+		new File(getCacheDir(), "logdata.ser").delete();
 
 		System.loadLibrary("openconnect");
 		System.loadLibrary("stoken");

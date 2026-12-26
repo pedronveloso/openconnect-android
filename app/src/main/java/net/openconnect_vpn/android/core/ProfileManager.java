@@ -44,7 +44,7 @@ import android.app.Application;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.preference.PreferenceManager;
-import android.util.Log;
+import timber.log.Timber;
 
 public class ProfileManager {
 	public static final String TAG = "OpenConnect";
@@ -76,7 +76,7 @@ public class ProfileManager {
 	    					Activity.MODE_PRIVATE);
 	    			VpnProfile entry = new VpnProfile(p);
 	    			if (!entry.isValid()) {
-	    				Log.w(TAG, "removing bogus profile '" + s + "'");
+	    				Timber.tag(TAG).w("removing bogus profile '%s'", s);
 	    				File f = new File(s);
 	    				f.delete();
 	    			} else {
@@ -218,7 +218,7 @@ public class ProfileManager {
 		if (getCertFilename(profile, key).equals(oldVal)) {
 			File f = new File(getCertPath() + oldVal);
 			if (!f.delete()) {
-				Log.w(TAG, "error deleting " + oldVal);
+				Timber.tag(TAG).w("error deleting %s", oldVal);
 			}
 		}
 	}
@@ -241,7 +241,7 @@ public class ProfileManager {
 
 			return filename;
 		} catch (Exception e) {
-			Log.e(TAG, "error copying " + fromPath + " -> " + toPath, e);
+			Timber.tag(TAG).e(e, "error copying %s -> %s", fromPath, toPath);
 
 			try {
 				new File(toPath).delete();
@@ -255,7 +255,7 @@ public class ProfileManager {
 	public synchronized static boolean delete(@NonNull String uuid) {
 		VpnProfile profile = get(uuid);
 		if (profile == null) {
-			Log.w(TAG, "error looking up profile " + uuid);
+			Timber.tag(TAG).w("error looking up profile %s", uuid);
 			return false;
 		}
 
@@ -269,10 +269,10 @@ public class ProfileManager {
 				"shared_prefs" + File.separator + PROFILE_PFX + uuid + ".xml");
 
 		if (f.delete()) {
-			Log.i(TAG, "deleted profile " + uuid);
+			Timber.tag(TAG).i("deleted profile %s", uuid);
 			return true;
 		} else {
-			Log.w(TAG, "error deleting profile " + uuid);
+			Timber.tag(TAG).w("error deleting profile %s", uuid);
 			return false;
 		}
 	}
