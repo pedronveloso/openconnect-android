@@ -12,6 +12,22 @@ owner's phone only.
 - `.gitlab-ci.yml` and `metadata/` are upstream's and still name older versions.
   This file and `README.md` are current for the fork.
 
+## Versioning
+
+The app follows [semantic versioning](https://semver.org). Every change a user
+can notice bumps the version in `app/build.gradle`, in the same pull request:
+
+- MAJOR: something the user relies on is removed or stops being compatible, such
+  as profiles that have to be set up again.
+- MINOR: a new feature or a noticeable change in behaviour.
+- PATCH: a bug fix, including a visible fix that comes with a dependency update.
+
+Refactoring, tests, CI and documentation leave the version alone. A pull request
+with several changes takes one bump, the largest that applies.
+
+`versionName` is `MAJOR.MINOR.PATCH`, and `versionCode` is
+`MAJOR * 10000 + MINOR * 100 + PATCH` (1.13.0 is 11300).
+
 ## Layout
 
 - `app/`: the Android app. The service and core are Java; the UI is Jetpack
