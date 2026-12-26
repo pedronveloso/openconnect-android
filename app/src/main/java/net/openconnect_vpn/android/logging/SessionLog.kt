@@ -18,7 +18,7 @@ object SessionLog {
     data class Line(val priority: Int, val tag: String, val message: String)
 
     fun parse(level: Int, text: String): Line {
-        val source = Source.entries.first { text.startsWith(it.prefix) }
+        val source = Source.entries.firstOrNull { it != Source.Service && text.startsWith(it.prefix) } ?: Source.Service
         val priority = when (level) {
             LibOpenConnect.PRG_ERR -> Log.ERROR
             LibOpenConnect.PRG_DEBUG -> Log.DEBUG
