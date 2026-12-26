@@ -35,6 +35,7 @@ import net.openconnect_vpn.android.ui.theme.AppPreviews
 import net.openconnect_vpn.android.ui.theme.AppTheme
 
 private const val AUTHOR_URL = "https://pedronveloso.com/"
+private const val WEBSITE_URL = "https://tunnel.pnvdigital.com/"
 private const val PRIVACY_POLICY_URL = "https://tunnel.pnvdigital.com/privacy/"
 
 @Composable
@@ -85,6 +86,7 @@ fun AboutScreen(
                 .padding(horizontal = 16.dp),
         )
         SectionCard {
+            LinkRow(stringResource(R.string.about_website), WEBSITE_URL, onOpenLink)
             LinkRow(stringResource(R.string.about_privacy_policy), PRIVACY_POLICY_URL, onOpenLink)
             NavigationRow(title = stringResource(R.string.about_disclosures), onClick = onDisclosures)
         }
