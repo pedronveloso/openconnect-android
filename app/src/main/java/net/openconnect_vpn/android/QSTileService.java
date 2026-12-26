@@ -17,7 +17,7 @@ import android.app.PendingIntent;
 import android.annotation.SuppressLint;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
-import android.util.Log;
+import timber.log.Timber;
 import net.openconnect_vpn.android.core.OpenConnectManagementThread;
 import net.openconnect_vpn.android.core.OpenVpnService;
 import net.openconnect_vpn.android.core.VPNConnector;
@@ -93,7 +93,7 @@ public class QSTileService extends TileService {
             Tile tile = getQsTile();
             tile.setState(tileState);
             tile.setLabel(tileLabel);
-            Log.d(TAG, "set tile state: " + tileState + ", label: " + tileLabel);
+            Timber.tag(TAG).d("set tile state: %s, label: %s", tileState, tileLabel);
             tile.updateTile();
         }
     }

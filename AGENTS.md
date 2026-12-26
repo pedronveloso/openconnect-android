@@ -43,8 +43,12 @@ Under `app/src/main/java/net/openconnect_vpn/android/`:
 - `ui/`: Compose screens (`XScreen` is stateless with previews, `XRoute` wires
   it up); `data/`: what they read from the service and the profiles.
 - `ui/AppNavigation.kt` holds the screens of `MainActivity`, the only screen
-  activity: home, profile editor, split tunnel, log, settings and about. Chinese
+  activity: home, profile editor, split tunnel, log, settings and about. The log screen is the
+  [in-app log viewer](https://github.com/pedronveloso/Android-PNV-In-App-Logs-Viewer). Chinese
   apps are recognised by the list in `data/ChineseApps.kt`.
+- `logging/`: log with Timber, never `android.util.Log`. `AppLog` plants logcat and
+  the capture the log screen reads, which persists across crashes and redacts before
+  storing; `SessionLog` turns the VPN session's lines into Timber calls.
 - `data/ProfileSettings.kt`: the preference keys of a profile and their defaults.
   A new profile must have them stored, as the connection reads a missing switch
   as off.

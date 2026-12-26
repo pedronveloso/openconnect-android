@@ -44,7 +44,7 @@ import org.infradead.libopenconnect.LibOpenConnect;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.util.Log;
+import timber.log.Timber;
 
 /*
  * Answers one of the server's login forms: from what was saved, or by publishing
@@ -139,7 +139,7 @@ public class AuthFormHandler extends UserDialog implements LoginResponder {
 			}
 			out = sb.toString();
 		} catch (Exception e) {
-			Log.e(TAG, "MessageDigest failed", e);
+			Timber.tag(TAG).e(e, "MessageDigest failed");
 		}
 		return out;
 	}
@@ -270,7 +270,7 @@ public class AuthFormHandler extends UserDialog implements LoginResponder {
 				return true;
 			}
 		}
-		Log.w(TAG, "saved authgroup '" + authgroup + "' not present in " + opt.name + " dropdown");
+		Timber.tag(TAG).w("saved authgroup '%s' not present in %s dropdown", authgroup, opt.name);
 		return false;
 	}
 

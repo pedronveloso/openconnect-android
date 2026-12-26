@@ -33,7 +33,7 @@ import android.content.SharedPreferences;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.net.NetworkInfo.State;
-import android.util.Log;
+import timber.log.Timber;
 
 public class DeviceStateReceiver extends BroadcastReceiver {
 
@@ -74,10 +74,10 @@ public class DeviceStateReceiver extends BroadcastReceiver {
     		pause = true;
     	}
     	if (pause && !mPaused) {
-    		Log.i(TAG, "pausing: mScreenOff=" + mScreenOff + " mNetworkOff=" + mNetworkOff);
+    		Timber.tag(TAG).i("pausing: mScreenOff=%s mNetworkOff=%s", mScreenOff, mNetworkOff);
     		mManagement.pause();
     	} else if (!pause && mPaused) {
-    		Log.i(TAG, "resuming: mScreenOff=" + mScreenOff + " mNetworkOff=" + mNetworkOff);
+    		Timber.tag(TAG).i("resuming: mScreenOff=%s mNetworkOff=%s", mScreenOff, mNetworkOff);
     		mManagement.resume();
     	}
     	mPaused = pause;
@@ -112,7 +112,7 @@ public class DeviceStateReceiver extends BroadcastReceiver {
         	int networkType = networkInfo.getType();
         	if (mNetworkType != -1 && mNetworkType != networkType) {
         		if (!mPaused && mNetchangeReconnect) {
-        			Log.i(TAG, "reconnecting due to network type change");
+        			Timber.tag(TAG).i("reconnecting due to network type change");
         			mManagement.reconnect();
         		}
         	}

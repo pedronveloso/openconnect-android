@@ -55,6 +55,16 @@ internal val libraries = listOf(
         "Copyright The Android Open Source Project. Apache License 2.0",
     ),
     Credit(
+        "Timber",
+        "https://github.com/JakeWharton/timber",
+        "Copyright 2013 Jake Wharton. Apache License 2.0",
+    ),
+    Credit(
+        "In-app log viewer",
+        "https://github.com/pedronveloso/Android-PNV-In-App-Logs-Viewer",
+        "Copyright Pedro Veloso. Apache License 2.0",
+    ),
+    Credit(
         "DuckDuckGo Tracker Blocklists",
         "https://github.com/duckduckgo/tracker-blocklists",
         "Copyright Duck Duck Go, Inc. CC BY-NC-SA 4.0; app exception rules Apache License 2.0",

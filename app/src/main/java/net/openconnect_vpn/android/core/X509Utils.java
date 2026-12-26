@@ -25,6 +25,7 @@
 
 package net.openconnect_vpn.android.core;
 
+import timber.log.Timber;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -74,7 +75,7 @@ public class X509Utils {
                 return getCertificateFriendlyName(cert);
 
 			} catch (Exception e) {
-				OpenVPN.logError("Could not read certificate" + e.getLocalizedMessage());
+				Timber.tag("OpenConnect").e(e, "Could not read certificate");
 			}
 		}
 		return c.getString(R.string.cannotparsecert);

@@ -16,6 +16,8 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.pedronveloso.logviewer.LogViewer
+import net.openconnect_vpn.android.Application
 import net.openconnect_vpn.android.ui.about.AboutScreen
 import net.openconnect_vpn.android.ui.about.DisclosuresScreen
 import net.openconnect_vpn.android.ui.apps.AppsRoute
@@ -23,7 +25,6 @@ import net.openconnect_vpn.android.ui.direct.DirectRoute
 import net.openconnect_vpn.android.ui.direct.SitesRoute
 import net.openconnect_vpn.android.ui.home.HomeRoute
 import net.openconnect_vpn.android.ui.home.HomeViewModel
-import net.openconnect_vpn.android.ui.log.LogRoute
 import net.openconnect_vpn.android.ui.profile.ProfileRoute
 import net.openconnect_vpn.android.ui.settings.SettingsRoute
 import net.openconnect_vpn.android.ui.trackers.TrackersRoute
@@ -90,7 +91,7 @@ fun AppNavigation(home: HomeViewModel, modifier: Modifier = Modifier) {
                         )
                     }
 
-                    LOG -> LogRoute(onClose = pop)
+                    LOG -> LogViewer((context.applicationContext as Application).logCapture, onBack = pop)
 
                     TRAFFIC -> TrafficRoute(home.vpn, onBack = pop)
 

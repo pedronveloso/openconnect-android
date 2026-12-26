@@ -53,9 +53,10 @@ import android.net.ConnectivityManager;
 import android.net.VpnService;
 import android.os.*;
 import android.preference.PreferenceManager;
-import android.util.Log;
+import timber.log.Timber;
 import net.openconnect_vpn.android.MainActivity;
 import net.openconnect_vpn.android.R;
+import net.openconnect_vpn.android.logging.SessionLog;
 import net.openconnect_vpn.android.data.Prompts;
 import net.openconnect_vpn.android.VpnProfile;
 import net.openconnect_vpn.android.api.GrantPermissionsActivity;
@@ -152,7 +153,6 @@ public class OpenVpnService extends VpnService {
 	private String mConnectionStateNames[];
 	private VPNStats mStats = new VPNStats();
 
-	private VPNLog mVPNLog = new VPNLog();
 	private Handler mHandler = new Handler();
 
 	public class LocalBinder extends Binder {
@@ -175,7 +175,7 @@ public class OpenVpnService extends VpnService {
 
 	@Override
 	public void onRevoke() {
-		Log.i(TAG, "VPN access has been revoked");
+		Timber.tag(TAG).i("VPN access has been revoked");
 		stopVPN();
 	}
 
@@ -215,7 +215,6 @@ public class OpenVpnService extends VpnService {
 			registerReceiver(mScreenReceiver, screen);
 		mPrefs.registerOnSharedPreferenceChangeListener(mStatusPrefListener);
 
-		mVPNLog.restoreFromFile(getCacheDir().getAbsolutePath() + "/logdata.ser");
 		mConnectionStateNames = getResources().getStringArray(R.array.connection_states);
 	}
 
@@ -230,7 +229,6 @@ public class OpenVpnService extends VpnService {
 		if (mDeviceStateReceiver != null) {
 			this.unregisterReceiver(mDeviceStateReceiver);
 		}
-		mVPNLog.saveToFile(getCacheDir().getAbsolutePath() + "/logdata.ser");
 	}
 
 	private synchronized boolean doStopVPN() {
@@ -248,7 +246,7 @@ public class OpenVpnService extends VpnService {
 			try {
 				mVPNThread.join(1000);
 			} catch (InterruptedException e) {
-				Log.e(TAG, "OpenConnect thread did not exit");
+				Timber.tag(TAG).e("OpenConnect thread did not exit");
 			}
 		}
 	}
@@ -291,9 +289,7 @@ public class OpenVpnService extends VpnService {
 		} catch (IndexOutOfBoundsException e) {
 			/* empty DNS server list */
 		} catch (Exception e) {
-			if (Log.isLoggable(TAG, Log.INFO)) {
-				Log.i(TAG, "server DNS IP is bogus, falling back to " + DNSServer + " for KeepAlive", e);
-			}
+			Timber.tag(TAG).i(e, "server DNS IP is bogus, falling back to %s for KeepAlive", DNSServer);
 		}
 
 		// set to 40% of the server's idle timeout value, to buy a little margin in case
@@ -302,9 +298,7 @@ public class OpenVpnService extends VpnService {
 		if (idle < 60 || idle > 7200)
 			idle = 1800;
 		idle = idle * 4 / 10;
-		if (Log.isLoggable(TAG, Log.DEBUG)) {
-			Log.d(TAG, "calculated KeepAlive interval: " + idle + " seconds");
-		}
+		Timber.tag(TAG).d("calculated KeepAlive interval: %s seconds", idle);
 
 		IntentFilter filter = new IntentFilter(KeepAlive.ACTION_KEEPALIVE_ALARM);
 		mKeepAlive = new KeepAlive(idle, DNSServer, mDeviceStateReceiver);
@@ -323,7 +317,7 @@ public class OpenVpnService extends VpnService {
 			mDeviceStateReceiver = null;
 		} catch (IllegalArgumentException iae) {
 			// catch "Receiver not registered" error
-			Log.w(TAG, "can't unregister DeviceStateReceiver", iae);
+			Timber.tag(TAG).w(iae, "can't unregister DeviceStateReceiver");
 		}
 
 		try {
@@ -333,7 +327,7 @@ public class OpenVpnService extends VpnService {
 			}
 			mKeepAlive = null;
 		} catch (IllegalArgumentException iae) {
-			Log.w(TAG, "can't unregister KeepAlive", iae);
+			Timber.tag(TAG).w(iae, "can't unregister KeepAlive");
 		}
 	}
 
@@ -341,7 +335,7 @@ public class OpenVpnService extends VpnService {
 	public int onStartCommand(Intent intent, int flags, int startId) {
 
 		if (intent == null) {
-			Log.e(TAG, "OpenVpnService started with null intent");
+			Timber.tag(TAG).e("OpenVpnService started with null intent");
 			stopSelf();
 			return START_NOT_STICKY;
 		}
@@ -599,11 +593,11 @@ public class OpenVpnService extends VpnService {
 		if (mVPN != session) return;
 		final int startId = mStartId;
 
-		Log.i(TAG, "VPN thread has terminated");
+		Timber.tag(TAG).i("VPN thread has terminated");
 		mVPN = null;
 		mHandler.post(() -> {
 			if (stopSelfResult(startId) == false) {
-				Log.w(TAG, "not stopping service due to startId mismatch");
+				Timber.tag(TAG).w("not stopping service due to startId mismatch");
 			} else {
 				unregisterReceivers();
 			}
@@ -665,26 +659,8 @@ public class OpenVpnService extends VpnService {
 		this.mIdleTimeout = idleTimeout;
 	}
 
-	public void setLogListener(@Nullable Runnable listener) {
-		mVPNLog.setListener(listener);
-	}
-
-	@NonNull
-	public List<VPNLogItem> getLogEntries() {
-		return mVPNLog.entries();
-	}
-
 	public void log(int level, @NonNull String msg) {
-		mHandler.post(() -> mVPNLog.add(level, msg));
-	}
-
-	public void clearLog() {
-		mVPNLog.clear();
-	}
-
-	@NonNull
-	public String dumpLog() {
-		return mVPNLog.dump();
+		SessionLog.write(level, msg);
 	}
 
 	@Nullable

@@ -68,11 +68,6 @@ fun SettingsRoute(
                 if (on && state.notificationsBlocked) allowNotifications()
             }
 
-            override fun setLogTime(value: String) {
-                prefs.edit { putString("timestamp_format", value) }
-                state = readState()
-            }
-
             /** A running connection is told to read these again. */
             private fun setForSession(key: String, on: Boolean) {
                 prefs.edit(commit = true) { putBoolean(key, on) }
@@ -106,7 +101,6 @@ private fun read(context: Context, prefs: SharedPreferences): SettingsUiState {
         statusNotification = prefs.getBoolean(OpenVpnService.PREF_STATUS_NOTIFICATION, defaults.statusNotification),
         notificationsBlocked =
         !context.getSystemService(NotificationManager::class.java).areNotificationsEnabled(),
-        logTime = prefs.getString("timestamp_format", null) ?: defaults.logTime,
         verboseLog = prefs.getBoolean("trace_log", defaults.verboseLog),
     )
 }

@@ -8,7 +8,6 @@
     <string name="log">Log</string>
     <string name="disconnect">Disconnect</string>
     <string name="reconnect_to">Reconnect to %1$s</string>
-    <string name="clear_log">Clear log</string>
     <string name="clear">Clear</string>
     <string name="use_dtls">Use DTLS</string>
     <string name="use_dtls_summary">Connect over UDP</string>
@@ -22,7 +21,6 @@
     <string name="advanced">Advanced</string>
     <string name="trace_log_summary">Increase logging verbosity for debugging purposes. This will affect performance.</string>
     <string name="trace_log">Enable TRACE logging</string>
-    <string name="getproxy_error">Error getting proxy settings: %s</string>
     <string name="notification_input_needed">User input needed</string>
     <string name="notification_touch_here">Tap to open %1$s</string>
     <string name="error_connection_failed">Connection failed</string>
@@ -88,10 +86,6 @@
     <string name="per_app_route_direct">Direct</string>
     <string name="per_app_route_vpn">VPN</string>
     <string name="per_app_include_warning">Per-app VPN is set to “only selected apps” but no apps are selected. Choose at least one app to connect.</string>
-    <string name="timestamp_format">Log timestamp format</string>
-    <string name="timestamp_short">Time only</string>
-    <string name="timestamp_long">Date + time</string>
-    <string name="timestamp_none">No timestamp</string>
     <string name="disable_username_caching">Disable credential caching</string>
     <string name="disable_username_caching_summary">Never cache login names, user groups, or passwords</string>
     <string name="disable_xml_post">Disable XML POST</string>
@@ -272,17 +266,6 @@
     <string name="route_test_in_list">%1$s is in your direct list. If it still used the VPN, test again in a moment.</string>
     <string name="route_test_in_list_off">%1$s is in your list, but Direct websites is off.</string>
     <string name="route_test_note">Each test is one connection to port 443 from this app. Other apps can use other servers and their own DNS.</string>
-    <string name="log_search">Search the log</string>
-    <string name="log_all">All</string>
-    <string name="log_errors">Errors</string>
-    <string name="log_hide_internal">Hide internal</string>
-    <string name="log_empty">The log is empty.</string>
-    <string name="log_no_match">No lines match.</string>
-    <string name="log_jump">Jump to latest</string>
-    <string name="log_copy_line">Copy line</string>
-    <string name="log_copy_all">Copy all</string>
-    <string name="log_share">Share…</string>
-    <string name="log_error">Error</string>
     <string name="save">Save</string>
     <string name="not_set">Not set</string>
     <string name="file_imported">Imported</string>

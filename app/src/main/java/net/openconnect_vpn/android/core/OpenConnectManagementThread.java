@@ -180,7 +180,7 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
     }
 
     private void log(String msg) {
-    	mOpenVPNService.log(VPNLog.LEVEL_INFO, msg);
+    	mOpenVPNService.log(LibOpenConnect.PRG_INFO, msg);
     }
 
     private boolean isCertAccepted(String hash) {
@@ -320,7 +320,7 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 
 		@Override
 		public int onWriteNewConfig(byte[] buf) {
-			service.log(VPNLog.LEVEL_INFO, "CALLBACK: onWriteNewConfig");
+			service.log(LibOpenConnect.PRG_INFO, "CALLBACK: onWriteNewConfig");
 			return 0;
 		}
 
@@ -337,7 +337,7 @@ public class OpenConnectManagementThread implements Runnable, OpenVPNManagement 
 		@Override
 		public void onProtectSocket(int fd) {
 			if (service.protect(fd) != true) {
-				service.log(VPNLog.LEVEL_INFO, "Error protecting fd " + fd);
+				service.log(LibOpenConnect.PRG_INFO, "Error protecting fd " + fd);
 			}
 		}
 

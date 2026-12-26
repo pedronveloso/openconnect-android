@@ -20,7 +20,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import net.openconnect_vpn.android.R
-import net.openconnect_vpn.android.ui.components.ChoiceRow
 import net.openconnect_vpn.android.ui.components.SectionCard
 import net.openconnect_vpn.android.ui.components.SwitchRow
 import net.openconnect_vpn.android.ui.theme.AppPreviews
@@ -33,7 +32,6 @@ data class SettingsUiState(
     val pauseWhenScreenOff: Boolean = false,
     val statusNotification: Boolean = true,
     val notificationsBlocked: Boolean = false,
-    val logTime: String = "short",
     val verboseLog: Boolean = false,
 )
 
@@ -45,8 +43,6 @@ interface SettingsActions {
     fun setPauseWhenScreenOff(on: Boolean)
 
     fun setStatusNotification(on: Boolean)
-
-    fun setLogTime(value: String)
 
     fun setVerboseLog(on: Boolean)
 }
@@ -102,13 +98,6 @@ fun SettingsScreen(state: SettingsUiState, actions: SettingsActions, modifier: M
                 )
             }
             SectionCard(title = stringResource(R.string.log)) {
-                ChoiceRow(
-                    title = stringResource(R.string.timestamp_format),
-                    labelsRes = R.array.log_timestamp_entries,
-                    valuesRes = R.array.log_timestamp_values,
-                    selected = state.logTime,
-                    onSelect = actions::setLogTime,
-                )
                 SwitchRow(
                     title = stringResource(R.string.trace_log),
                     supportingText = stringResource(R.string.trace_log_summary),
@@ -125,7 +114,6 @@ private object NoSettingsActions : SettingsActions {
     override fun setReconnectOnNetworkChange(on: Boolean) = Unit
     override fun setPauseWhenScreenOff(on: Boolean) = Unit
     override fun setStatusNotification(on: Boolean) = Unit
-    override fun setLogTime(value: String) = Unit
     override fun setVerboseLog(on: Boolean) = Unit
 }
 
